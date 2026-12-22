@@ -13,6 +13,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 HORIZON = "https://horizon.stellar.org"
 FX_URL = "https://open.er-api.com/v6/latest/USD"
 UA = {"User-Agent": "fairfill-recorder/0.1 (+https://github.com/phoenix-2203/fairfill)"}
@@ -73,7 +75,7 @@ def best_route(c, usdc, amount):
 
 
 def main():
-    snap = {"recorder": "fairfill/0.1", "taken_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "network": "mainnet"}
+    snap = {"recorder": "fairfill/0.2", "taken_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "network": "mainnet"}
     try:
         fx = get(FX_URL)
         snap["fx_reference"] = {"status": "ok", "source": FX_URL, "updated": fx.get("time_last_update_utc"),
@@ -95,6 +97,15 @@ def main():
                 row["routes"].append(best_route(c, usdc, amt))
             except Exception as e:
                 row["routes"].append({"status": "unknown", "amount_usdc": amt, "why": str(e)})
+        try:  # the headline number: the most that fills within 2% of the top of the market, right now
+            from decimal import Decimal
+            from fairfill.check import check
+            g = check("1000", c["code"], Decimal("0.02"))
+            row["guard_2pct"] = {"status": "ok", "verdict": g["verdict"]["status"],
+                                 "reference": g["reference"]["rate"], "block": g["reference"]["block"],
+                                 "safe_usdc": g.get("safe_now_usdc", "1000" if g["verdict"]["status"] == "ok" else "0")}
+        except Exception as e:
+            row["guard_2pct"] = {"status": "unknown", "why": str(e)}
         rows.append(row)
     snap["corridors"] = rows
     json.dump(snap, sys.stdout, separators=(",", ":"))
