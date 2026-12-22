@@ -44,6 +44,11 @@ def show(r: dict) -> str:
         s = Decimal(r["safe_now_usdc"])
         lines.append(f"  Safe now      {'up to ' + fmt(s) + ' USDC' if s > 0 else 'nothing at this tolerance'}"
                      + ("; wait for the book to refill, or use the anchor" if s < Decimal(v['amount_usdc']) else ""))
+    fx = r.get("outside")
+    if fx and fx.get("market_vs_outside"):
+        d = Decimal(fx["market_vs_outside"])
+        lines.append(f"  Outside rate  {fmt(fx['rate'])} {fx['fiat']} per USD; the token's market is "
+                     f"{pct(abs(d))} {'above' if d >= 0 else 'below'} it (context only, not enforced)")
     return "\n".join(lines)
 
 
