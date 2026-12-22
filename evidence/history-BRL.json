@@ -1,0 +1,40 @@
+{
+ "summary": {
+  "token": "BRL",
+  "trades_from": "2026-11-27T04:38:11Z",
+  "operations_read": 3527,
+  "cash_outs": 2,
+  "senders": 2,
+  "over_1_usdc_with_reference": 0,
+  "over_1_usdc_more_than_2pct_below": 0,
+  "usdc_in_those": "0",
+  "usdc_lost_vs_reference": "0.00",
+  "median_below_of_those": null,
+  "worst": null
+ },
+ "method": "Replay past mainnet cash-outs: how far below the market did they fill?",
+ "cash_outs": [
+  {
+   "op": "283902651140165633",
+   "tx": "9546552838daa2381e03df0d5e89ddb4423705d225274c762f999e5cc9986486",
+   "at": "2026-12-20T20:12:44Z",
+   "type": "path_payment_strict_send",
+   "from": "GDQ5XRYJWOHEIPC5XA6MPAQU6IHUY7CZCAZZ2VMNG5TEKNZT7RGMSSXI",
+   "usdc": "10.0000000",
+   "got": "63.2652425",
+   "rate": "6.32652425"
+  },
+  {
+   "op": "283987717262454786",
+   "tx": "2301d1f0c7920f96b0a7b4efd354fd16dcdbac1d7659aca7f76f02546ac38405",
+   "at": "2026-12-21T23:43:27Z",
+   "type": "path_payment_strict_send",
+   "from": "GBVPZ7342IR32LVK27UWWJWPDTZ2VV3PP64MP7FLBAT6NWR4KCACDNUW",
+   "usdc": "0.9920000",
+   "got": "6.5181626",
+   "rate": "6.570728427419354838709677419",
+   "reference": "6.570728427419354838709677419",
+   "below": "0"
+  }
+ ]
+}

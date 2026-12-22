@@ -1,0 +1,68 @@
+{
+ "summary": {
+  "token": "ARS",
+  "trades_from": "2026-12-10T07:17:45Z",
+  "operations_read": 3592,
+  "cash_outs": 5,
+  "senders": 1,
+  "over_1_usdc_with_reference": 0,
+  "over_1_usdc_more_than_2pct_below": 0,
+  "usdc_in_those": "0",
+  "usdc_lost_vs_reference": "0.00",
+  "median_below_of_those": null,
+  "worst": null
+ },
+ "method": "Replay past mainnet cash-outs: how far below the market did they fill?",
+ "cash_outs": [
+  {
+   "op": "283538747151425537",
+   "tx": "e5c9db50f3ee4a72153a57345c6c45fa4658088cf7c4102210a46ec348cc58ad",
+   "at": "2026-12-15T22:30:49Z",
+   "type": "path_payment_strict_send",
+   "from": "GDBSL73SGAK6534MBDRS7OTTFXMPOQKEHSZ4PQZMC3TDEJO4V2WE4OAG",
+   "usdc": "215.0200000",
+   "got": "374664.6506560",
+   "rate": "1742.464192428611291972839736"
+  },
+  {
+   "op": "283539709224255489",
+   "tx": "a82ac6bf674c524fba3dfda68d91379d3b3414a433cb8d2f1c2388646adfb79f",
+   "at": "2026-12-15T22:49:29Z",
+   "type": "path_payment_strict_send",
+   "from": "GDBSL73SGAK6534MBDRS7OTTFXMPOQKEHSZ4PQZMC3TDEJO4V2WE4OAG",
+   "usdc": "500.2500000",
+   "got": "871334.0697590",
+   "rate": "1741.797240897551224387806097"
+  },
+  {
+   "op": "283605220362838017",
+   "tx": "9946ac1edac83ab998bccd6653097070a93b3b4d84f72aaad7ebcb3f5835c44e",
+   "at": "2026-12-16T20:00:47Z",
+   "type": "path_payment_strict_send",
+   "from": "GDBSL73SGAK6534MBDRS7OTTFXMPOQKEHSZ4PQZMC3TDEJO4V2WE4OAG",
+   "usdc": "499.2500000",
+   "got": "861930.3412877",
+   "rate": "1726.450358112568853279919880"
+  },
+  {
+   "op": "283605284784889857",
+   "tx": "68ff3707bce4a02eb313476f0b62f6ac5548d8822e01a12e157557c940a1cd29",
+   "at": "2026-12-16T20:02:02Z",
+   "type": "path_payment_strict_send",
+   "from": "GDBSL73SGAK6534MBDRS7OTTFXMPOQKEHSZ4PQZMC3TDEJO4V2WE4OAG",
+   "usdc": "500.2500000",
+   "got": "863895.8064494",
+   "rate": "1726.928148824387806096951524"
+  },
+  {
+   "op": "283913886774796289",
+   "tx": "ee230298f75f5c938905fec870c8fa1d5ce17fd8d5a0625cdc4fee7341635422",
+   "at": "2026-12-20T23:50:47Z",
+   "type": "path_payment_strict_send",
+   "from": "GDBSL73SGAK6534MBDRS7OTTFXMPOQKEHSZ4PQZMC3TDEJO4V2WE4OAG",
+   "usdc": "1500.1500000",
+   "got": "2596103.0827323",
+   "rate": "1730.562332254974502549745025"
+  }
+ ]
+}

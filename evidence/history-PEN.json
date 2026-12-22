@@ -1,0 +1,17 @@
+{
+ "summary": {
+  "token": "PEN",
+  "trades_from": "2026-07-24T12:20:03Z",
+  "operations_read": 3736,
+  "cash_outs": 0,
+  "senders": 0,
+  "over_1_usdc_with_reference": 0,
+  "over_1_usdc_more_than_2pct_below": 0,
+  "usdc_in_those": "0",
+  "usdc_lost_vs_reference": "0.00",
+  "median_below_of_those": null,
+  "worst": null
+ },
+ "method": "Replay past mainnet cash-outs: how far below the market did they fill?",
+ "cash_outs": []
+}
