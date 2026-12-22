@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 HORIZON = "https://horizon.stellar.org"
 FX_URL = "https://open.er-api.com/v6/latest/USD"
 UA = {"User-Agent": "fairfill-recorder/0.1 (+https://github.com/phoenix-2203/fairfill)"}
-CONFIG = json.loads((Path(__file__).resolve().parent.parent / "config" / "corridors.json").read_text())
+CONFIG = json.loads((Path(__file__).resolve().parent.parent / "fairfill" / "corridors.json").read_text())
 
 
 def get(url, params=None, tries=3):

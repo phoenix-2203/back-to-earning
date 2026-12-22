@@ -1,0 +1,6 @@
+
+[test]
+pytest
+
+[tx]
+stellar-sdk>=13

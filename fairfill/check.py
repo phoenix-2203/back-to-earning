@@ -8,7 +8,7 @@ from pathlib import Path
 from .guard import decide, market_reference, safe_max
 from .horizon import Asset, Horizon
 
-CORRIDORS = json.loads((Path(__file__).resolve().parent.parent / "config" / "corridors.json").read_text())
+CORRIDORS = json.loads((Path(__file__).resolve().parent / "corridors.json").read_text())
 TINY = Decimal("0.1")  # USDC: a tiny amount, to read the top of the market
 
 

@@ -19,3 +19,6 @@ fairfill = "fairfill.cli:main"
 
 [tool.setuptools]
 packages = ["fairfill"]
+
+[tool.setuptools.package-data]
+fairfill = ["corridors.json"]
