@@ -1,0 +1,72 @@
+{
+  "network": "testnet",
+  "started": "2026-12-22T21:43:48Z",
+  "steps": [
+    {
+      "hash": "08c79e447ea817fdb4f6757a6564853bf1719fc660e0854bf67f154b0364bcb1",
+      "book": "150 USDC wanted at 1,575 NGNC; 60 at 1,500; 1,000 at 800",
+      "step": "setup: maker places the book",
+      "link": "https://stellar.expert/explorer/testnet/tx/08c79e447ea817fdb4f6757a6564853bf1719fc660e0854bf67f154b0364bcb1"
+    },
+    {
+      "verdict": "ok",
+      "route_out": "157500.0000000",
+      "market": "1575.000000",
+      "dest_min": "154350.0000000",
+      "step": "1. Fairfill checks 100 USDC"
+    },
+    {
+      "hash": "759f53a6d4b82f62dc77ee2660da30dbd2b8e80f8d7609b5f844c078e27a1d21",
+      "step": "2. another trader takes the deep order (200 USDC)",
+      "link": "https://stellar.expert/explorer/testnet/tx/759f53a6d4b82f62dc77ee2660da30dbd2b8e80f8d7609b5f844c078e27a1d21"
+    },
+    {
+      "hash": "cf2df06280801a68fef9324097251a65cd87e725428a8c49b38b2d83a008038c",
+      "result_codes": {
+        "transaction": "tx_failed",
+        "operations": [
+          "op_under_dest_min"
+        ]
+      },
+      "usdc_before": "1000.0000000",
+      "usdc_after": "1000.0000000",
+      "step": "3. guarded payment reaches the network",
+      "link": "https://stellar.expert/explorer/testnet/tx/cf2df06280801a68fef9324097251a65cd87e725428a8c49b38b2d83a008038c"
+    },
+    {
+      "hash": "a00e296d6c23639a23c1d2e5cf311a8e736ebce506fdc11d2ec5f7d1a70a52c2",
+      "ngnc_received": "83500.0000000",
+      "rate": "835.0000000",
+      "vs_checked_rate": "1575.0000000",
+      "step": "4. unguarded wallet sends 100 USDC with no floor",
+      "link": "https://stellar.expert/explorer/testnet/tx/a00e296d6c23639a23c1d2e5cf311a8e736ebce506fdc11d2ec5f7d1a70a52c2"
+    },
+    {
+      "verdict": "refuse",
+      "reason": "the market now pays 39.3% less than its recent trades: the book looks drained (limit 10.0%)",
+      "safe_now_usdc": "0",
+      "step": "5. Fairfill checks 100 USDC again"
+    },
+    {
+      "hash": "ae1d4dd966f584c3ab62233efc0353bfe815d6caf5f46109502e852c5cc9e4af",
+      "step": "6a. maker refills the book",
+      "link": "https://stellar.expert/explorer/testnet/tx/ae1d4dd966f584c3ab62233efc0353bfe815d6caf5f46109502e852c5cc9e4af"
+    },
+    {
+      "hash": "7499c1402e0926d417fe7dfca98f376c462d544b1753e08ad88d9b1fe144eb4b",
+      "dest_min": "154350.0000000",
+      "ngnc_received": "157500.0000000",
+      "step": "6b. Fairfill passes; guarded payment fills",
+      "link": "https://stellar.expert/explorer/testnet/tx/7499c1402e0926d417fe7dfca98f376c462d544b1753e08ad88d9b1fe144eb4b"
+    }
+  ],
+  "accounts": {
+    "usdc_issuer": "GDRPOMV7KMXJ3UIBKO4XZW3A3PC5J6EDKBT2WKDWOTFNBZ4R3UIUQCQA",
+    "ngnc_issuer": "GARO3OPZ5HP3ZYEHT2ZBDXQQE7RNBKWIAOPXMHHLULCFTZNGT5MVKKOC",
+    "maker": "GBVWHMAXPEUKXBQJPLAPQI4AVA3GSKWD2JVBRHID6V7T724FBH7J4NPH",
+    "drainer": "GBPLU6ROHAVZR6M335NAUJNJH2RDH5NVNFJHLV27D533V7GJYNQA7ZKN",
+    "guarded_wallet": "GAVP2FFNUARZUEQ43GUGYVGTKLDW4NHR4COGERUEEEGVP3JP7LMN4TAO",
+    "unguarded_wallet": "GDYQY34BEY5IABCAD2SBXQDOYNROCMKL6ZX4CEGRAUDCHBHBI6KDFH4B"
+  },
+  "finished": "2026-12-22T21:46:18Z"
+}

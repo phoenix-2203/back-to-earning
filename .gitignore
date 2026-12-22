@@ -3,3 +3,4 @@ __pycache__/
 .env
 *.secret
 node_modules/
+evidence/*.secret
