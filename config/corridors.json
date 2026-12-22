@@ -1,6 +1,6 @@
 {
   "usdc": {"code": "USDC", "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN", "home_domain": "centre.io"},
-  "amounts_usdc": ["10", "100", "1000"],
+  "amounts_usdc": ["0.1", "1", "10", "100", "1000"],
   "corridors": [
     {"code": "NGNC", "fiat": "NGN", "issuer": "GASBV6W7GGED66MXEVC7YZHTWWYMSVYEY35USF2HJZBLABLYIFQGXZY6", "home_domain": "ngnc.online"},
     {"code": "ARS",  "fiat": "ARS", "issuer": "GCYE7C77EB5AWAA25R5XMWNI2EDOKTTFTTPZKM2SR5DI4B4WFD52DARS", "home_domain": "api.anclap.com"},

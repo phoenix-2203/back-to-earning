@@ -1,7 +1,7 @@
 """The guard's rules. Pure functions: no network, so every rule is testable.
 
 One rule sits at the core: a cash-out may not fill more than `tolerance` below
-the token's own market rate. Fairfill turns that rule into the path payment's
+the market rate right now (what a tiny amount gets). Fairfill turns that rule into the path payment's
 `destMin`, so the Stellar network itself refuses a worse fill, even if the
 order book moves between the check and the signature.
 """
@@ -34,38 +34,49 @@ class Route:
 
 @dataclass(frozen=True)
 class Reference:
-    """The market rate the guard protects. None means unknown: the guard then refuses to vouch."""
+    """The market rate the guard protects.
+
+    rate None means unknown: the guard will not vouch. `block` set means the
+    market itself looks wrong right now, so every amount is refused.
+    """
     rate: Decimal | None
     why: str
     parts: dict = field(default_factory=dict)
+    block: str | None = None
 
 
-def market_reference(recent_rate=None, recent_trades=0, recent_age_s=None,
-                     small_route_rate=None, min_trades=5, max_age_s=86_400) -> Reference:
-    """Pick the rate a fair fill should get, from the token's own market.
+def market_reference(tiny_rate=None, recent_rate=None, recent_trades=0, recent_age_s=None,
+                     drain_limit=Decimal("0.10"), min_trades=5, max_age_s=6 * 3600) -> Reference:
+    """The market rate right now, and whether the market itself looks drained.
 
-    Two signals, each used only when trustworthy:
-      * recent trades: volume-weighted price of the latest trades, if there are
-        at least `min_trades` and the newest is under `max_age_s` old;
-      * a small route: what a small amount (e.g. 10 USDC) gets right now.
-    The higher of the usable signals wins. A wrong reference can only make the
-    guard stricter (refuse more), never let a worse fill through than either
-    signal alone would allow.
+      * tiny_rate: what a tiny amount (0.1 USDC) gets through the best route
+        now. This is the price at the top of the market, before your own
+        amount moves it, and it is the reference the guard protects.
+      * recent trades: the volume-weighted price of the latest trades. Used
+        only as a cross-check, and only if fresh and numerous enough: if the
+        top of the market sits more than `drain_limit` below it, the deep
+        orders have probably just been taken, and Fairfill refuses everything
+        until the book refills.
     """
-    parts, usable = {}, []
+    parts = {}
+    usable_recent = (recent_rate is not None and recent_trades >= min_trades
+                     and recent_age_s is not None and recent_age_s <= max_age_s)
     if recent_rate is not None:
-        fresh = recent_age_s is not None and recent_age_s <= max_age_s
-        enough = recent_trades >= min_trades
         parts["recent"] = {"rate": str(recent_rate), "trades": recent_trades, "age_s": recent_age_s,
-                           "used": bool(fresh and enough)}
-        if fresh and enough:
-            usable.append(Decimal(recent_rate))
-    if small_route_rate is not None:
-        parts["small_route"] = {"rate": str(small_route_rate), "used": True}
-        usable.append(Decimal(small_route_rate))
-    if not usable:
-        return Reference(None, "no fresh market signal", parts)
-    return Reference(max(usable), "highest usable market signal", parts)
+                           "used": usable_recent}
+    if tiny_rate is None:
+        return Reference(None, "no route even for a tiny amount", parts)
+    tiny_rate = Decimal(tiny_rate)
+    parts["tiny"] = {"rate": str(tiny_rate)}
+    if usable_recent:
+        drain = 1 - tiny_rate / Decimal(recent_rate)
+        parts["drain"] = str(drain)
+        if drain > drain_limit:
+            return Reference(tiny_rate, "top of the market now", parts,
+                             block=f"the market now pays {pct(drain)} less than its recent trades: "
+                                   f"the book looks drained (limit {pct(drain_limit)})")
+        return Reference(tiny_rate, "top of the market now, checked against recent trades", parts)
+    return Reference(tiny_rate, "top of the market now (recent trades too old or too few to cross-check)", parts)
 
 
 @dataclass(frozen=True)
@@ -102,6 +113,8 @@ def decide(amount, route: Route | None, ref: Reference, tolerance=Decimal("0.02"
         return Verdict("refuse", "tolerance must be between 0 and 1", amount)
     if ref.rate is None:
         return Verdict("unknown", f"no reference rate ({ref.why}); Fairfill will not vouch for this fill", amount, route=route)
+    if ref.block:
+        return Verdict("refuse", ref.block, amount, ref.rate, route)
     if route is None:
         return Verdict("no_route", "no route on the network for this amount", amount, ref.rate)
     shortfall = (1 - route.rate / ref.rate)

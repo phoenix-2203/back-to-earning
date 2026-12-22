@@ -59,7 +59,7 @@ class Horizon:
             return None
         b = max(recs, key=lambda r: Decimal(r["destination_amount"]))
         return Route(Decimal(str(amount)), Decimal(b["destination_amount"]),
-                     tuple(x.get("asset_code", "XLM") for x in b["path"]))
+                     tuple("XLM" if x["asset_type"] == "native" else f'{x["asset_code"]}:{x["asset_issuer"]}' for x in b["path"]))
 
     def recent(self, base: Asset, counter: Asset, n=20):
         """(volume-weighted counter-per-base price, trade count, age of newest trade in seconds)."""

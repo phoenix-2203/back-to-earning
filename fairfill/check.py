@@ -9,7 +9,7 @@ from .guard import decide, market_reference, safe_max
 from .horizon import Asset, Horizon
 
 CORRIDORS = json.loads((Path(__file__).resolve().parent.parent / "config" / "corridors.json").read_text())
-SMALL = Decimal("10")  # USDC: the "small route" the reference compares against
+TINY = Decimal("0.1")  # USDC: a tiny amount, to read the top of the market
 
 
 def assets(code: str, usdc_issuer=None, token_issuer=None):
@@ -28,12 +28,12 @@ def check(amount, code, tolerance=Decimal("0.02"), network="mainnet", horizon=No
     usdc, token = assets(code, usdc_issuer, token_issuer)
     amount, tolerance = Decimal(str(amount)), Decimal(str(tolerance))
     recent_rate, n, age = h.recent(usdc, token)
-    small = h.best_route(usdc, token, min(SMALL, amount))
-    ref = market_reference(recent_rate, n, age, small.rate if small else None)
+    tiny = h.best_route(usdc, token, min(TINY, amount))
+    ref = market_reference(tiny.rate if tiny else None, recent_rate, n, age)
     route = h.best_route(usdc, token, amount)
     v = decide(amount, route, ref, tolerance)
     out = {"network": network, "token": token.code, "issuer": token.issuer, "tolerance": str(tolerance),
-           "reference": {"rate": None if ref.rate is None else str(ref.rate), "why": ref.why, "parts": ref.parts},
+           "reference": {"rate": None if ref.rate is None else str(ref.rate), "why": ref.why, "parts": ref.parts, "block": ref.block},
            "verdict": v.as_dict()}
     if with_safe_max and v.status == "refuse":
         out["safe_now_usdc"] = str(safe_max(lambda x: h.best_route(usdc, token, x), amount, ref, tolerance))

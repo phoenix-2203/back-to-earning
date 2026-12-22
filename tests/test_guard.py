@@ -49,18 +49,33 @@ def test_bad_inputs_refuse(amount, tol):
     assert decide(amount, Route(D(10), D(16000)), REF, D(tol)).status == "refuse"
 
 
-def test_reference_uses_fresh_trades_and_small_route_taking_the_higher():
-    r = market_reference(D("1611"), 20, 600, D("1460"))
-    assert r.rate == D("1611")
+def test_reference_is_the_tiny_route_when_recent_trades_agree():
+    r = market_reference(D("1580"), D("1611"), 20, 600)
+    assert r.rate == D("1580") and r.block is None
 
 
-def test_stale_or_thin_trades_are_ignored():
-    assert market_reference(D("1611"), 20, 10 * 86400, D("1460")).rate == D("1460")
-    assert market_reference(D("1611"), 2, 60, D("1460")).rate == D("1460")
+def test_drained_book_blocks_every_amount():
+    r = market_reference(D("932"), D("1738"), 20, 60)
+    assert r.block and "drained" in r.block
+    v = decide(1, Route(D(1), D("932")), r)
+    assert v.status == "refuse" and v.dest_min is None
 
 
-def test_no_signal_is_unknown():
-    assert market_reference(D("1611"), 20, 10 * 86400, None).rate is None
+def test_stale_or_thin_trades_skip_the_cross_check_but_still_guard_impact():
+    for n, age in ((20, 10 * 86400), (2, 60)):
+        r = market_reference(D("932"), D("1738"), n, age)
+        assert r.block is None and r.rate == D("932") and "too old" in r.why
+
+
+def test_no_tiny_route_is_unknown():
+    r = market_reference(None, D("1611"), 20, 60)
+    assert r.rate is None
+    assert decide(10, None, r).status == "unknown"
+
+
+def test_drain_exactly_at_limit_passes():
+    assert market_reference(D("90"), D("100"), 20, 60).block is None
+    assert market_reference(D("89.99"), D("100"), 20, 60).block
 
 
 def test_dest_min_never_exceeds_what_the_route_delivers():
