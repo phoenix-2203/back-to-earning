@@ -1,0 +1,40 @@
+name: record
+# Every hour: one read-only snapshot of Stellar mainnet cash-out rates,
+# appended to the `data` branch (kept off `main` so its history stays readable).
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: record
+  cancel-in-progress: false
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Take a snapshot
+        run: python3 scripts/record.py > "$RUNNER_TEMP/snap.json"
+      - name: Append it to the data branch
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/data"; mkdir -p "$d"; cd "$d"
+          git init -q
+          git config user.name "fairfill-recorder"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git fetch -q origin data; then git checkout -q -b data FETCH_HEAD; else git checkout -q --orphan data; fi
+          mkdir -p snapshots
+          cat "$RUNNER_TEMP/snap.json" >> "snapshots/$(date -u +%F).jsonl"
+          git add snapshots
+          git commit -qm "snapshot $(date -u +%FT%H:%MZ)"
+          for i in 1 2 3; do git push -q origin data && exit 0; git pull -q --rebase origin data; done
+          exit 1
