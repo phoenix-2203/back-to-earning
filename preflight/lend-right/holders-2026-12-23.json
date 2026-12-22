@@ -1,0 +1,37 @@
+{
+  "pool": "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD",
+  "asset": "USDC (CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75), reserve index 1",
+  "read_at": "2026-12-23 about 00:00 UTC (ledger about 66138400)",
+  "method": "All 41,613 storage keys of the pool listed through api.stellar.expert; the 35,788 Positions(address) entries read live from mainnet RPC getLedgerEntries; USDC = (supply + collateral b-tokens) x b_rate 1163397143375 / 1e12",
+  "positions_read": 35788,
+  "missing": 0,
+  "errors": 0,
+  "normal_accounts": {
+    "records": 35641,
+    "holding_over_0_01": 6937,
+    "usdc": 4027300,
+    "over_50": 1281,
+    "over_50_usdc": 3999583,
+    "over_50_median": 250,
+    "over_500": 497,
+    "over_5000": 83,
+    "over_50_with_open_loans": 14,
+    "over_50_collateral_only": 1276,
+    "over_50_deposited_usdc_last_7_days": 12
+  },
+  "contracts": {
+    "records": 147,
+    "holding_over_0_01": 34,
+    "usdc": 5389190,
+    "over_50": 7,
+    "largest": {"DeFindex usdc_blend_autocompound_fixed_strategy CDB2WMKQQNVZMEBY7Q7GZ5C7E7IAFSNMZ7GGVD6WKTCEWK7XOIAVZSAP": 5382026}
+  },
+  "usdc_deposits_last_7_days": {
+    "window": "2026-12-15T22:47Z to 2026-12-22T22:46Z",
+    "events": 145,
+    "distinct_depositors": 49,
+    "normal_accounts": 45,
+    "largest_single_usd": 7487
+  },
+  "pool_total_usdc_from_contract": 9417491
+}

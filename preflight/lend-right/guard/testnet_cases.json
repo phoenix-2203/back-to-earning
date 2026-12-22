@@ -1,0 +1,35 @@
+{
+ "guard": "CCXVGZWDRN3U3DPP7TYIIAUQYNZWCHCAHMEJZXN2SE55VU7IV6WWDSWS",
+ "pool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+ "asset": "native XLM (testnet)",
+ "rate_before": 23724840,
+ "accept": {
+  "hash": "27af327761ed01a2e9df46c99988052c0f4471049f150ba63cff8af97126df34",
+  "status": "SUCCESS",
+  "auth_entries": 1,
+  "signed_by_depositor_only": true,
+  "fee_paid_by": "another account",
+  "xlm_before": 100000000000,
+  "xlm_after": 99000000000,
+  "b_tokens": 287097994,
+  "rate_after": 23724761,
+  "min_rate": 11862420
+ },
+ "refuse": {
+  "hash": "6b11bfc8709d4908eedb1dcee473c1ed7f7eafd98ecf2760f34d48cee892ac9b",
+  "send_status": "PENDING",
+  "status": "FAILED",
+  "result": "txFAILED",
+  "op_result": "INVOKE_HOST_FUNCTION_TRAPPED",
+  "min_rate": 47449680,
+  "xlm_before": 100000000000,
+  "xlm_after": 99999986660,
+  "fee_only": 13340,
+  "b_tokens": 0
+ },
+ "fake_pool_simulation": "HostError: Error(Contract, #2)",
+ "resources": {
+  "min_resource_fee_stroops": 527348,
+  "cpu_insns": 4483054
+ }
+}
