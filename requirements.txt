@@ -1,2 +1,0 @@
-stellar-sdk>=13
-pytest>=8

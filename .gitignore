@@ -1,6 +1,7 @@
-__pycache__/
-*.pyc
-.env
-*.secret
+target/
+test_snapshots/
 node_modules/
-evidence/*.secret
+*.secret
+.env
+.env.*
+__pycache__/
