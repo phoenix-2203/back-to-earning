@@ -2,8 +2,169 @@
 
 **Your savings stopped earning. See it, and move them safely.**
 
-Work in progress for Stellar Hacks: Full Orbit (December 2026). B2E finds USDC sitting in Blend lending pools that no longer pay (pools put on ice or frozen), shows what it earns now, what it could earn in an active pool and the risks, and moves it in one signature that undoes itself if the result is worse than you set.
+![A real mainnet account checked by B2E: 7,601.40 USDC in the Blend v2 Fixed pool, on ice, earning 0.0005% a year; an active pool would pay about 6.5%, with the lent-out share, free cash and safety fund shown](docs/screens/check-light.png)
 
-This repository was started on 22 Dec 2026 as Fairfill, a cash-out check; that code was removed on 23 Dec when the project changed to B2E. Its history and the hourly data it recorded (`data` branch) are kept.
+That is a real mainnet account, read live on 23 December 2026. Its 7,601.40 USDC sits as collateral in a Blend pool that was put on ice. It earns 0.0005% a year. An active Blend pool would pay about 6.5%.
 
-Licence: [MIT](LICENSE), © 2026 ph0enix.
+B2E finds savings like these, shows the rate now, the rate after a move and the risks, and moves them in **one signature**. If the new pool would pay less than the lowest rate you set, or keep less cash free to withdraw than you asked for, the whole transaction is undone and nothing leaves the old pool.
+
+**Try it in a minute:** `cd app && npm ci && npm run web`, then open http://localhost:8080 and press *a real mainnet account*. No wallet is needed to check, and the testnet story runs with a throwaway key.
+
+| | |
+| --- | --- |
+| Built for | Stellar Hacks: Full Orbit (December 2026) |
+| Check | Any address, mainnet or testnet, no wallet |
+| Move | Testnet only, through the guard contract [`CBKC4F…L5Z5`](https://stellar.expert/explorer/testnet/contract/CBKC4FYGNDCYH3AB5C7YJX3MXNL6BF5EFN25OX2CEGNZIJDEC4SXL5Z5) |
+| Proof | `npm run verify` re-checks the claims below from live sources: 17 checks with `-- --tests` |
+| Tests | 13 contract tests (one on real mainnet state), 6 library tests |
+| Builder | ph0enix ([phoenix-2203](https://github.com/phoenix-2203)) |
+
+Jump to: [the problem](#the-problem) · [one move, step by step](#one-move-step-by-step) · [other ways to do this](#other-ways-to-do-this) · [proof](#proof) · [limits](#limits) · [run it](#run-it)
+
+## The problem
+
+Blend lending pools can be put **on ice** or **frozen**. A pool on ice stops new loans; with no borrowers, savers earn almost nothing. Blend's own app shows a banner, but the money stays where it is until the saver notices, withdraws and deposits again somewhere else.
+
+One such pool is the Blend v2 Fixed pool (`CAJJZS…BXBD`). A full read of it on 23 December 2026 at 00:00 UTC ([method and figures](docs/HOLDERS.md)) found:
+
+- **$9,417,491** of USDC still in it, earning about 0.0005% a year;
+- **1,281 accounts holding more than $50** each, $3,999,583 together, median $250;
+- 1,276 of them holding it as collateral (how Blend's app deposits); 14 with an open loan;
+- 45 accounts still *depositing* USDC into it in the 7 days before.
+
+"Accounts" are Stellar addresses, not people: one person can have several. Most of the rest of the pool belongs to one savings-vault contract, which its owner can move.
+
+## One move, step by step
+
+```mermaid
+sequenceDiagram
+    participant S as Saver
+    participant G as B2E guard
+    participant O as Old pool (on ice)
+    participant N as New pool (active)
+    S->>G: move_funds(amount, lowest rate, least free cash), one signature
+    G->>G: both pools come from Blend's factories? new pool active?
+    G->>O: withdraw exactly the signed amount
+    O-->>S: USDC back to the saver
+    G->>N: deposit it, as collateral if it was collateral
+    G->>N: read the rate and the free cash now
+    alt rate and free cash meet the saver's minimums
+        G-->>S: done: event "move" with amount, rate, free cash
+    else either is worse
+        G-->>S: error 4 or 6: the whole transaction is undone, nothing moved
+    end
+```
+
+1. **Find.** [`app/b2e.js`](app/b2e.js) reads each Blend pool B2E knows about and the address's position in each: amount, collateral or plain supply, and whether it has a loan.
+2. **Compare.** It works out the new pool's rate *after* your own deposit lands, with the same integer steps as Blend's contract. The JavaScript and Rust versions are tied together by shared test values (`parity_vectors`).
+3. **Move.** [`contracts/guard`](contracts/guard) withdraws and deposits in one transaction, then checks the rate and free cash against your minimums. It holds no money, has no admin, charges no fee and cannot be upgraded.
+
+Money never passes through the guard: the withdrawal goes to the saver and the deposit comes from the saver, all under one signature that covers the exact amount.
+
+**Collateral or plain supply?** Both earn the same rate. Collateral can back a loan; plain supply cannot. B2E keeps a position as collateral unless you choose otherwise, and it leaves accounts with an open loan alone.
+
+## What it checks for
+
+The page and `node cli.js watch` flag any pool B2E watches that is:
+
+- on ice or frozen;
+- paying under 0.05% a year (*stopped paying*);
+- keeping under 5% of its savings free to withdraw (*low free cash*);
+- losing its safety fund: 30% or more queued to leave, the level at which Blend itself puts a pool on ice;
+- without a safety fund at all.
+
+The safety fund is shown in dollars from Blend's backstop, or as *unknown* when it can't be read.
+
+![The pools B2E watches on mainnet, with status, rate, savings, share lent out, free cash, safety fund and flags](docs/screens/pools.png)
+
+## Other ways to do this
+
+| Approach | What it does | How B2E differs |
+| --- | --- | --- |
+| Withdraw, then deposit by hand | The lending app warns that a pool is on ice; you take the money out and put it in elsewhere | One signature instead of two steps, with a minimum rate and free cash you set; it also finds savings you may have forgotten |
+| Savings vaults | You hand your money to a vault that spreads and rebalances it | Your savings stay in your own name in a Blend pool, and the check is on the rate you get |
+| Loan movers | Move a loan between pools, often with a flash loan | Built for borrowers; B2E is for savers with no loan |
+| Moving to a different lending app | Leave Blend for another protocol | B2E stays inside Blend and only moves between pools from Blend's own factories |
+| Pool health dashboards | Grade pools and show their health | They look; B2E looks, then moves only if your minimums hold |
+
+## Proof
+
+| Claim | Proof |
+| --- | --- |
+| The guard on testnet is the build in this repo | [`CBKC4F…L5Z5`](https://stellar.expert/explorer/testnet/contract/CBKC4FYGNDCYH3AB5C7YJX3MXNL6BF5EFN25OX2CEGNZIJDEC4SXL5Z5); `npm run verify -- --tests` rebuilds it and compares the bytes (sha256 `ce37afac…fc5e`) |
+| A move signed, then sent 60 seconds later, was accepted | [`ceef4a…0293`](https://stellar.expert/explorer/testnet/tx/ceef4ab01f775e88c93581160c823f0a39c0bbb2a0d3be941408427db00b0293) |
+| A move asking for 1000% a year was refused and nothing moved | [`37761b…7e99`](https://stellar.expert/explorer/testnet/tx/37761b9cad50de08a4435b82fd2e91e1a32bce486a81907891bd07739c067e99) |
+| A move with a minimum of 95% of the shown rate was accepted | [`e5caee…2156`](https://stellar.expert/explorer/testnet/tx/e5caee188686a0bf70013adf04d88bfce85b3667ad3470ab0aed23e6560c2156) |
+| The move works on real mainnet state: 7,601.40 USDC moved, collateral kept | [`test_mainnet.rs`](contracts/guard/src/test_mainnet.rs), on 18 real ledger entries saved at ledger 66,138,438 |
+| Blend's contracts in the tests are the ones on mainnet | `blend-contract-sdk` 2.25.0, whose pool wasm is byte-identical to mainnet's (`a41fc53d…`) |
+| The rate maths matches Blend's | `formula_matches_mainnet_example` and 150 random pool states in [`test_rate.rs`](contracts/guard/src/test_rate.rs) |
+| Who still has savings in the old pool | [docs/HOLDERS.md](docs/HOLDERS.md), a dated snapshot with its method |
+
+All testnet transactions are also read from Horizon by `npm run verify`, because testnet RPC keeps them for about a week only.
+
+## Limits
+
+- **The rate changes.** Every rate is today's, read from the network when you ask. It moves as people borrow and repay.
+- **No pool is safe.** B2E shows the risks it can see; it never calls a pool safe.
+- **The guard contract is not audited.**
+- **Mainnet moves are off.** The guard is deployed on testnet only. On mainnet, B2E checks and does nothing else.
+- **On testnet the "old" pool pays more than the new one.** Testnet rates are artificial, so the testnet story proves the move and the refusal work, not a gain.
+- **USDC only on mainnet; XLM on testnet,** because Blend's testnet USDC is not freely available.
+- **Five mainnet pools are watched,** listed in [`app/b2e.js`](app/b2e.js). A pool not on that list is not found.
+- **A little dust can stay behind.** The move signs an exact amount; interest earned between the check and the send stays in the old pool (about 0.0002 XLM in the testnet moves).
+
+## Run it
+
+Needs Node 22.12 or newer (the Stellar SDK requires it).
+
+```bash
+cd app
+npm ci
+npm run web                     # the page on http://localhost:8080
+node cli.js check               # the example mainnet account; or: node cli.js check G...
+node cli.js watch               # every watched pool and its flags
+node cli.js demo --testnet      # a throwaway testnet key: one move accepted, one refused
+npm test                        # library tests
+npm run verify                  # live checks; add -- --tests for the test suites and the rebuild
+```
+
+The contract (stable Rust, tested with 1.97; `soroban-sdk` 25.0.1):
+
+```bash
+cd contracts/guard
+rustup target add wasm32v1-none
+cargo test --release
+cargo build --release --target wasm32v1-none
+```
+
+On the page, **Testnet (check and move)** with the Freighter wallet set to Testnet lets you deposit 100 testnet XLM into the old testnet pool and then move it with your own signature.
+
+## Stellar pieces used
+
+| Piece | Used for | Where |
+| --- | --- | --- |
+| Soroban smart contract | The guard: withdraw, deposit and check in one transaction | [`contracts/guard/src/lib.rs`](contracts/guard/src/lib.rs) |
+| Blend v2 pools and factories | Savings, rates, `submit`, `is_pool` | `lib.rs`, [`app/b2e.js`](app/b2e.js) |
+| Blend backstop | The safety fund and its withdrawal queue | `readPool` in `app/b2e.js` |
+| Soroban auth | One signature covering the guard and both pools | `test_move.rs`: `one_signature_survives_a_day_between_signing_and_sending` |
+| Ledger snapshots | Running the move on real mainnet state in a test | [`test_mainnet.rs`](contracts/guard/src/test_mainnet.rs) |
+| Stellar RPC, Horizon, friendbot | Reading, sending, checking history, funding test accounts | `app/b2e.js`, `app/verify.js` |
+| Freighter | Signing a testnet move on the page | [`app/page.js`](app/page.js) |
+
+## Layout
+
+```
+contracts/guard/   the Soroban guard contract and its tests
+app/b2e.js         the library: read pools, positions, rates, risks; build moves
+app/cli.js         command line: check, watch, demo
+app/page.js        the web page's code, bundled into web/app.bundle.js
+app/verify.js      one command to re-check the claims
+web/               the static page
+docs/              the holder snapshot and screenshots
+```
+
+This repository was started on 22 December 2026 as Fairfill, a cash-out check. That code was removed on 23 December when the project became B2E; its history and the data it recorded (`data` branch) are kept. All the B2E code was written during the hackathon.
+
+## Licence
+
+[MIT](LICENSE), © 2026 ph0enix. Fonts: Fraunces and IBM Plex Mono, SIL Open Font Licence. Not financial advice.
