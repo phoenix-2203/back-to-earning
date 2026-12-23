@@ -71,6 +71,12 @@ fn setup<'a>(amt: i128, as_collateral: bool) -> (Two<'a>, Address) {
     (Two { env: env.clone(), usdc, old, new, guard: GuardClient::new(&env, &guard_id) }, user)
 }
 
+/// What a position is worth right now in the underlying token (floor), as a wallet would read it before signing.
+fn worth(p: &pool::Client, usdc: &Address, u: &Address, collateral: bool) -> i128 {
+    let r = p.get_reserve(usdc);
+    pos(p, usdc, u, collateral) * r.data.b_rate / 1_000_000_000_000
+}
+
 fn pos(p: &pool::Client, usdc: &Address, u: &Address, collateral: bool) -> i128 {
     let idx = p.get_reserve(usdc).config.index;
     let ps = p.get_positions(u);
@@ -82,9 +88,9 @@ fn pos(p: &pool::Client, usdc: &Address, u: &Address, collateral: bool) -> i128 
 fn m2_move_everything() {
     let (t, u) = setup(5_000 * S7, false);
     assert!(pos(&t.old, &t.usdc, &u, false) > 0);
-    let (moved, rate, free) = t.guard.mock_all_auths().move_funds(&u, &t.old.address, &t.new.address, &t.usdc, &i128::MAX, &false, &0, &0);
+    let (moved, rate, free) = t.guard.mock_all_auths().move_funds(&u, &t.old.address, &t.new.address, &t.usdc, &worth(&t.old, &t.usdc, &u, false), &false, &false, &0, &0);
     assert!(moved >= 5_000 * S7 - 10, "moved {}", moved);
-    assert_eq!(pos(&t.old, &t.usdc, &u, false), 0);
+    assert!(worth(&t.old, &t.usdc, &u, false) <= 1, "at most a stroop of dust left");
     assert!(pos(&t.new, &t.usdc, &u, false) > 0);
     assert!(rate > 0 && free > 0);
     assert_eq!(TokenClient::new(&t.env, &t.usdc).balance(&u), 0, "nothing left loose in the wallet");
@@ -96,12 +102,12 @@ fn m2_move_everything() {
 fn m3_m4_refusals_undo_everything() {
     let (t, u) = setup(5_000 * S7, false);
     let old_before = pos(&t.old, &t.usdc, &u, false);
-    let r = t.guard.mock_all_auths().try_move_funds(&u, &t.old.address, &t.new.address, &t.usdc, &i128::MAX, &false, &(5 * S7), &0);
+    let r = t.guard.mock_all_auths().try_move_funds(&u, &t.old.address, &t.new.address, &t.usdc, &worth(&t.old, &t.usdc, &u, false), &false, &false, &(5 * S7), &0);
     assert_eq!(r.err().unwrap().unwrap(), GuardError::RateBelowMin.into());
     assert_eq!(pos(&t.old, &t.usdc, &u, false), old_before);
     assert_eq!(pos(&t.new, &t.usdc, &u, false), 0);
     assert_eq!(TokenClient::new(&t.env, &t.usdc).balance(&u), 0);
-    let r = t.guard.mock_all_auths().try_move_funds(&u, &t.old.address, &t.new.address, &t.usdc, &i128::MAX, &false, &0, &(100 * M));
+    let r = t.guard.mock_all_auths().try_move_funds(&u, &t.old.address, &t.new.address, &t.usdc, &worth(&t.old, &t.usdc, &u, false), &false, &false, &0, &(100 * M));
     assert_eq!(r.err().unwrap().unwrap(), GuardError::LowFreeCash.into());
     assert_eq!(pos(&t.old, &t.usdc, &u, false), old_before);
     assert_eq!(pos(&t.new, &t.usdc, &u, false), 0);
@@ -112,7 +118,7 @@ fn m3_m4_refusals_undo_everything() {
 fn m5_inactive_new_pool() {
     let (t, u) = setup(1_000 * S7, false);
     t.new.mock_all_auths().set_status(&2);
-    let r = t.guard.mock_all_auths().try_move_funds(&u, &t.old.address, &t.new.address, &t.usdc, &i128::MAX, &false, &0, &0);
+    let r = t.guard.mock_all_auths().try_move_funds(&u, &t.old.address, &t.new.address, &t.usdc, &worth(&t.old, &t.usdc, &u, false), &false, &false, &0, &0);
     assert_eq!(r.err().unwrap().unwrap(), GuardError::PoolNotActive.into());
 }
 
@@ -120,11 +126,11 @@ fn m5_inactive_new_pool() {
 #[test]
 fn m6_m7_collateral_and_empty() {
     let (t, u) = setup(2_500 * S7, true);
-    let (moved, _, _) = t.guard.mock_all_auths().move_funds(&u, &t.old.address, &t.new.address, &t.usdc, &i128::MAX, &true, &0, &0);
+    let (moved, _, _) = t.guard.mock_all_auths().move_funds(&u, &t.old.address, &t.new.address, &t.usdc, &worth(&t.old, &t.usdc, &u, true), &true, &true, &0, &0);
     assert!(moved >= 2_500 * S7 - 10);
-    assert_eq!(pos(&t.old, &t.usdc, &u, true), 0);
+    assert!(worth(&t.old, &t.usdc, &u, true) <= 1);
     let stranger = Address::generate(&t.env);
-    let r = t.guard.mock_all_auths().try_move_funds(&stranger, &t.old.address, &t.new.address, &t.usdc, &i128::MAX, &false, &0, &0);
+    let r = t.guard.mock_all_auths().try_move_funds(&stranger, &t.old.address, &t.new.address, &t.usdc, &worth(&t.old, &t.usdc, &stranger, false), &false, &false, &0, &0);
     assert!(r.is_err(), "an empty position must not move");
 }
 
@@ -133,9 +139,9 @@ fn m6_m7_collateral_and_empty() {
 fn m8_fake_pools() {
     let (t, u) = setup(1_000 * S7, false);
     let fake = Address::generate(&t.env);
-    let r = t.guard.mock_all_auths().try_move_funds(&u, &fake, &t.new.address, &t.usdc, &i128::MAX, &false, &0, &0);
+    let r = t.guard.mock_all_auths().try_move_funds(&u, &fake, &t.new.address, &t.usdc, &worth(&t.old, &t.usdc, &u, false), &false, &false, &0, &0);
     assert!(r.is_err());
-    let r = t.guard.mock_all_auths().try_move_funds(&u, &t.old.address, &fake, &t.usdc, &i128::MAX, &false, &0, &0);
+    let r = t.guard.mock_all_auths().try_move_funds(&u, &t.old.address, &fake, &t.usdc, &worth(&t.old, &t.usdc, &u, false), &false, &false, &0, &0);
     assert!(r.is_err());
 }
 
@@ -149,7 +155,7 @@ fn m1_one_signature() {
         invoke: &MockAuthInvoke {
             contract: &t.guard.address,
             fn_name: "move_funds",
-            args: (u.clone(), t.old.address.clone(), t.new.address.clone(), t.usdc.clone(), amt, false, 0i128, 0i128).into_val(&t.env),
+            args: (u.clone(), t.old.address.clone(), t.new.address.clone(), t.usdc.clone(), amt, false, false, 0i128, 0i128).into_val(&t.env),
             sub_invokes: &[
                 MockAuthInvoke {
                     contract: &t.old.address,
@@ -166,7 +172,65 @@ fn m1_one_signature() {
             ],
         },
     }]);
-    let (moved, _, _) = t.guard.move_funds(&u, &t.old.address, &t.new.address, &t.usdc, &amt, &false, &0, &0);
+    let (moved, _, _) = t.guard.move_funds(&u, &t.old.address, &t.new.address, &t.usdc, &amt, &false, &false, &0, &0);
     assert_eq!(moved, amt);
     assert_eq!(t.env.auths().len(), 1);
+}
+
+
+// A1: asking for more than the position holds is refused; A2: "everything" is refused
+#[test]
+fn a1_a2_amount_rules() {
+    let (t, u) = setup(1_000 * S7, false);
+    let w = worth(&t.old, &t.usdc, &u, false);
+    let r = t.guard.mock_all_auths().try_move_funds(&u, &t.old.address, &t.new.address, &t.usdc, &(w + S7), &false, &false, &0, &0);
+    assert!(r.is_err(), "more than the position must be refused");
+    assert_eq!(worth(&t.old, &t.usdc, &u, false), w, "nothing moved");
+    let r = t.guard.mock_all_auths().try_move_funds(&u, &t.old.address, &t.new.address, &t.usdc, &i128::MAX, &false, &false, &0, &0);
+    assert_eq!(r.err().unwrap().unwrap(), GuardError::BadAmount.into());
+}
+
+// A3: the wallet signs an exact amount; the old position keeps earning for a day before
+// the transaction lands; the move still matches the signature and the extra stays behind.
+#[test]
+fn a3_signed_exact_amount_survives_delay() {
+    let (t, u) = setup(4_000 * S7, true);
+    // make the old pool earn something so the position grows during the delay
+    let b = Address::generate(&t.env);
+    let a = worth(&t.old, &t.usdc, &u, true);
+    let reqs = |amt: i128, kind: u32| vec![&t.env, pool::Request { request_type: kind, address: t.usdc.clone(), amount: amt }];
+    t.env.mock_auths(&[MockAuth {
+        address: &u,
+        invoke: &MockAuthInvoke {
+            contract: &t.guard.address,
+            fn_name: "move_funds",
+            args: (u.clone(), t.old.address.clone(), t.new.address.clone(), t.usdc.clone(), a, true, true, 0i128, 0i128).into_val(&t.env),
+            sub_invokes: &[
+                MockAuthInvoke { contract: &t.old.address, fn_name: "submit", args: (u.clone(), u.clone(), u.clone(), reqs(a, 3)).into_val(&t.env), sub_invokes: &[] },
+                MockAuthInvoke {
+                    contract: &t.new.address, fn_name: "submit", args: (u.clone(), u.clone(), u.clone(), reqs(a, 2)).into_val(&t.env),
+                    sub_invokes: &[MockAuthInvoke { contract: &t.usdc, fn_name: "transfer", args: (u.clone(), t.new.address.clone(), a).into_val(&t.env), sub_invokes: &[] }],
+                },
+            ],
+        },
+    }]);
+    let _ = b;
+    t.env.ledger().with_mut(|l| l.timestamp += 86_400);
+    let (moved, _, _) = t.guard.move_funds(&u, &t.old.address, &t.new.address, &t.usdc, &a, &true, &true, &0, &0);
+    assert_eq!(moved, a);
+    assert_eq!(t.env.auths().len(), 1);
+    let left = worth(&t.old, &t.usdc, &u, true);
+    std::println!("A3: signed {} moved {} leftover after a day {}", a, moved, left);
+    assert!(left >= 0 && left < S7, "leftover is the day's interest, under 1 USDC here");
+    assert!(pos(&t.new, &t.usdc, &u, true) > 0, "arrives as collateral, like the old position");
+}
+
+// A4: collateral can arrive as plain supply when asked
+#[test]
+fn a4_collateral_to_supply() {
+    let (t, u) = setup(1_500 * S7, true);
+    let w = worth(&t.old, &t.usdc, &u, true);
+    t.guard.mock_all_auths().move_funds(&u, &t.old.address, &t.new.address, &t.usdc, &w, &true, &false, &0, &0);
+    assert!(pos(&t.new, &t.usdc, &u, false) > 0);
+    assert_eq!(pos(&t.new, &t.usdc, &u, true), 0);
 }

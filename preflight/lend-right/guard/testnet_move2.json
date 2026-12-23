@@ -1,0 +1,78 @@
+{
+ "network": "testnet",
+ "old_pool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+ "new_pool": "CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q",
+ "asset": "native XLM",
+ "factories": [
+  "CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6",
+  "CBZXXYZKUENGUY3BZMA57Z4IZSV2DFT32NDXIHCGCG76677HPWSJ73PS"
+ ],
+ "guard": "CAKVPWRGCQVEGBX74RA6A2DZCDJ4YQINGSG6OR4TZPVPHPT26Y2DHFCD",
+ "guard_wasm": "df06c3bcb4175d92a475e77de22ff3bbab79a92920d36a9a0c792226afa828d6",
+ "upload_tx": "32832a28e75625121af62a5dcb7df7d28c0eb49c9442535855a7a8d4da4867d6",
+ "create_tx": "184d3b07be14f320dbca19596eda931af2eacea63211d36afc4c9f04c273c7ad",
+ "first_attempt": {
+  "network": "testnet",
+  "old_pool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+  "new_pool": "CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q",
+  "asset": "native XLM",
+  "factories": [
+   "CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6",
+   "CBZXXYZKUENGUY3BZMA57Z4IZSV2DFT32NDXIHCGCG76677HPWSJ73PS"
+  ],
+  "upload_tx": "32832a28e75625121af62a5dcb7df7d28c0eb49c9442535855a7a8d4da4867d6",
+  "guard": "CAKVPWRGCQVEGBX74RA6A2DZCDJ4YQINGSG6OR4TZPVPHPT26Y2DHFCD",
+  "guard_wasm": "df06c3bcb4175d92a475e77de22ff3bbab79a92920d36a9a0c792226afa828d6",
+  "create_tx": "184d3b07be14f320dbca19596eda931af2eacea63211d36afc4c9f04c273c7ad",
+  "accepted": {
+   "depositor": "GD46T3H2UGAQ4MSCM64PO7I7GRHPC5T4VYGDMHHNIH6BHAPWA6MZEMGO",
+   "deposit_tx": "0038129823b0e9149a0bfaa07850e391ede4ded3a2a0fd953a8782f69d2d1a52",
+   "signed_amount": 4999999997,
+   "move_tx": "f9a716a9e730efc33089dd9a43fd955d8d28f22a94dd479487d89faf1f5e04a8",
+   "status": "FAILED",
+   "auth_entries": 1,
+   "credential_kinds": [
+    "SOROBAN_CREDENTIALS_ADDRESS_V2"
+   ],
+   "fee_paid_by": "GCKJO3SEPJCHXBZCOFG22P6IQCLTJPO3HDSRT2Z5FBSDWPJR53BEL5BT",
+   "delay_s": 60,
+   "leftover_in_old": 5000024456,
+   "new_position_collateral": 0
+  },
+  "refused": {
+   "depositor": "GD7JIHQ4KK6YIYG7WN3BGQDQ7I5AGVEQIZB2EBVHPNKLPDDE23OKVFOM",
+   "deposit_tx": "4b80df0720272fcecf0cc41d82fe6a0353984aad5dc6b97850fc74aa3424549f",
+   "signed_amount": 4999999999,
+   "min_rate": "10.0 (1000% a year)",
+   "move_tx": "71c30e51830ec6539c5f9395b2353c4f50a5739b66234d7842160ca82f35653e",
+   "status": "FAILED",
+   "error": "['failing with contract error', 4]",
+   "old_position_after": 5000024458
+  }
+ },
+ "accepted": {
+  "depositor": "GBPZNKMFCRXBGSCQMINHVYUVCZ3UVBZVK7XI6CKDMJ2YOZTUBU3GMNUW",
+  "deposit_tx": "24c4c214a1faec28137a558ddc37cb19f8909492cea0ad6c52261cf90cbd1271",
+  "signed_amount": 4999999997,
+  "move_tx": "22cd3c058f421afff990a5022592784b6a6fa72a953ed5c6f74e447d6d0cf50a",
+  "status": "SUCCESS",
+  "auth_entries": 1,
+  "credential_kinds": [
+   "SOROBAN_CREDENTIALS_ADDRESS_V2"
+  ],
+  "fee_paid_by": "GCKJO3SEPJCHXBZCOFG22P6IQCLTJPO3HDSRT2Z5FBSDWPJR53BEL5BT",
+  "delay_s": 60,
+  "leftover_in_old": 24457,
+  "new_position_collateral": 4999999996
+ },
+ "refused": {
+  "depositor": "GABICGBJ7ABRQCZ2SM2ZVMHFZBJDYAM4ELHOUJ5N5GCITOVAPQ2NYYQE",
+  "deposit_tx": "d4ebde81c5322ab4a90983a8e7ba9edf27ebecd6f8184ff479de21b7072888d5",
+  "signed_amount": 4999999998,
+  "min_rate": "10.0 (1000% a year)",
+  "move_tx": "1a5cb2e42fa7e2be38f0816245396ae9bd717c99692eadf6f53af6e5c248a6b7",
+  "status": "FAILED",
+  "error": "['failing with contract error', 4]",
+  "old_position_after": 5000024456
+ }
+}

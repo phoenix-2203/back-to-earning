@@ -51,6 +51,11 @@ fn addr(env: &Env, s: &str) -> Address {
     Address::from_string(&String::from_str(env, s))
 }
 
+fn worth(p: &pool::Client, usdc: &Address, u: &Address) -> i128 {
+    let r = p.get_reserve(usdc);
+    p.get_positions(u).collateral.get(r.config.index).unwrap_or(0) * r.data.b_rate / 1_000_000_000_000
+}
+
 fn coll(env: &Env, p: &pool::Client, usdc: &Address, u: &Address) -> i128 {
     let idx = p.get_reserve(usdc).config.index;
     p.get_positions(u).collateral.get(idx).unwrap_or(0)
@@ -69,23 +74,23 @@ fn mainnet_state_move_real_depositor() {
     std::println!("real depositor {} : old-pool collateral b-tokens {}, wallet USDC {}", h, before, wallet0);
 
     // refusal 1: demand 50% a year -> everything undone
-    let r = guard.mock_all_auths().try_move_funds(&holder, &old, &new, &usdc, &i128::MAX, &true, &5_000_000, &0);
+    let r = guard.mock_all_auths().try_move_funds(&holder, &old, &new, &usdc, &worth(&po, &usdc, &holder), &true, &true, &5_000_000, &0);
     assert_eq!(r.err().unwrap().unwrap(), GuardError::RateBelowMin.into());
     assert_eq!(coll(&env, &po, &usdc, &holder), before);
     assert_eq!(TokenClient::new(&env, &usdc).balance(&holder), wallet0);
 
     // refusal 2: demand more free cash than the new pool has -> everything undone
-    let r = guard.mock_all_auths().try_move_funds(&holder, &old, &new, &usdc, &i128::MAX, &true, &0, &(1_000_000_000 * 10_000_000));
+    let r = guard.mock_all_auths().try_move_funds(&holder, &old, &new, &usdc, &worth(&po, &usdc, &holder), &true, &true, &0, &(1_000_000_000 * 10_000_000));
     assert_eq!(r.err().unwrap().unwrap(), GuardError::LowFreeCash.into());
     assert_eq!(coll(&env, &po, &usdc, &holder), before);
 
     // the move, one authorisation by the depositor
-    let (moved, rate, free) = guard.mock_all_auths().move_funds(&holder, &old, &new, &usdc, &i128::MAX, &true, &0, &0);
+    let (moved, rate, free) = guard.mock_all_auths().move_funds(&holder, &old, &new, &usdc, &worth(&po, &usdc, &holder), &true, &true, &0, &0);
     let auths = env.auths();
     assert_eq!(auths.len(), 1, "one authorisation");
     std::println!("moved {} USDC (7dp); new-pool supply rate {:.4}%; free USDC after {:.0}", moved, rate as f64 / 1e5, free as f64 / 1e7);
-    assert_eq!(coll(&env, &po, &usdc, &holder), 0);
+    assert!(worth(&po, &usdc, &holder) <= 1, "at most a stroop left");
     let idx = pn.get_reserve(&usdc).config.index;
-    assert!(pn.get_positions(&holder).supply.get(idx).unwrap_or(0) > 0);
+    assert!(pn.get_positions(&holder).collateral.get(idx).unwrap_or(0) > 0, "arrives as collateral, like the old position");
     assert_eq!(TokenClient::new(&env, &usdc).balance(&holder), wallet0, "nothing left loose");
 }

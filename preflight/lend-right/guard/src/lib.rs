@@ -20,6 +20,7 @@ pub enum GuardError {
     BadMinRate = 5,
     LowFreeCash = 6,
     NothingToMove = 7,
+    AmountChanged = 8,
 }
 
 #[contracttype]
@@ -104,11 +105,15 @@ impl Guard {
         rate
     }
 
-    /// Move `amount` (use i128::MAX for everything) of `asset` from a Blend pool
-    /// position into another Blend pool, in one transaction. The whole move is
-    /// undone unless, after it, the new pool pays at least `min_rate` and keeps
-    /// at least `min_free` of `asset` free to withdraw. `from_collateral` picks
-    /// which old position to take from. Returns (amount moved, new rate, free cash).
+    /// Move exactly `amount` of `asset` from a Blend pool position into another
+    /// Blend pool, in one transaction. The whole move is undone unless, after
+    /// it, the new pool pays at least `min_rate` and keeps at least `min_free`
+    /// of `asset` free to withdraw. `from_collateral` picks the old position;
+    /// `to_collateral` picks the kind of new position (collateral or plain
+    /// supply; both earn the pool's supply rate). The amount is exact because a
+    /// wallet signs exact numbers: interest that accrues between signing and
+    /// sending stays in the old pool as a small leftover.
+    /// Returns (amount moved, new rate, free cash).
     pub fn move_funds(
         e: Env,
         from: Address,
@@ -117,11 +122,12 @@ impl Guard {
         asset: Address,
         amount: i128,
         from_collateral: bool,
+        to_collateral: bool,
         min_rate: i128,
         min_free: i128,
     ) -> (i128, i128, i128) {
         from.require_auth();
-        if amount <= 0 || min_free < 0 {
+        if amount <= 0 || amount == i128::MAX || min_free < 0 {
             panic_with_error!(&e, GuardError::BadAmount);
         }
         if min_rate < 0 || min_rate > 10 * S7 {
@@ -142,7 +148,11 @@ impl Guard {
         if moved <= 0 {
             panic_with_error!(&e, GuardError::NothingToMove);
         }
-        np.submit(&from, &from, &from, &vec![&e, pool::Request { request_type: 0, address: asset.clone(), amount: moved }]);
+        if moved != amount {
+            panic_with_error!(&e, GuardError::AmountChanged);
+        }
+        let new_kind = if to_collateral { 2 } else { 0 };
+        np.submit(&from, &from, &from, &vec![&e, pool::Request { request_type: new_kind, address: asset.clone(), amount }]);
         let r = np.get_reserve(&asset);
         let rate = supply_rate(&r, cfg.bstop_rate);
         if rate < min_rate {
