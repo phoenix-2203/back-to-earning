@@ -4,8 +4,7 @@
 //   node cli.js watch [--testnet] [--json]
 //   node cli.js demo            testnet only: a throwaway account deposits, then
 //                               one move is accepted and one is refused on-chain
-import { NETWORKS, check, watch, buildMove, explainError, pct, units } from "./b2e.js";
-import { rpc, Keypair, TransactionBuilder, Contract, nativeToScVal } from "@stellar/stellar-sdk";
+import { NETWORKS, check, watch, testnetStory, pct, units } from "./b2e.js";
 
 const argv = process.argv.slice(2);
 const net = argv.includes("--testnet") ? "testnet" : "mainnet";
@@ -45,46 +44,13 @@ function printWatch(rows) {
 
 async function demo() {
   if (net !== "testnet") throw new Error("demo runs on testnet only: node cli.js demo --testnet");
-  const s = new rpc.Server(N.rpc);
-  const old = N.pools.find((p) => /v2 pool$/.test(p.name)).id, nu = N.pools.find((p) => /v2\.1/.test(p.name)).id;
-  const fund = async () => { const k = Keypair.random(); await fetch(`https://friendbot.stellar.org/?addr=${k.publicKey()}`); return k; };
-  const send = async (tx, kp) => {
-    tx.sign(kp);
-    const r = await s.sendTransaction(tx);
-    for (let i = 0; i < 60; i++) { const g = await s.getTransaction(r.hash); if (g.status !== "NOT_FOUND") return { hash: r.hash, status: g.status }; await new Promise((z) => setTimeout(z, 2000)); }
-    return { hash: r.hash, status: "TIMEOUT" };
-  };
-  const deposit = async (kp) => {
-    const a = await s.getAccount(kp.publicKey());
-    const req = nativeToScVal([{ address: N.usdc, amount: 500n * 10_000_000n, request_type: 2 }], { type: { address: ["symbol", "address"], amount: ["symbol", "i128"], request_type: ["symbol", "u32"] } });
-    const tx = new TransactionBuilder(a, { fee: "1000000", networkPassphrase: N.passphrase })
-      .addOperation(new Contract(old).call("submit", ...[kp.publicKey(), kp.publicKey(), kp.publicKey()].map((x) => nativeToScVal(x, { type: "address" })), req)).setTimeout(300).build();
-    return send(await s.prepareTransaction(tx), kp);
-  };
-  const link = (h) => `${N.explorer}/tx/${h}`;
-  const one = async (label, minRatePct) => {
-    const kp = await fund();
-    const d = await deposit(kp);
-    console.log(`\n${label}\n  throwaway account ${kp.publicKey()}\n  deposited 500 XLM as collateral in the testnet v2 pool: ${d.status} ${link(d.hash)}`);
-    const r = await check("testnet", kp.publicKey());
-    const p = r.positions.find((x) => x.pool.id === old);
-    console.log(`  check: ${money(p.amount)} earning ${pct(p.rateNow).toFixed(2)}%; could earn ${pct(p.move.rateAfter).toFixed(2)}% in ${p.move.to.name}`);
-    const minRate = minRatePct == null ? (p.move.rateAfter * 95n) / 100n : BigInt(Math.round(minRatePct * 1e5));
-    console.log(`  move ${money(p.amount)} with a minimum rate of ${pct(minRate).toFixed(2)}%`);
-    // build with the saver's minimum; if simulation refuses, build with 0 and raise it before signing,
-    // so the refusal happens on-chain and anyone can look at it
-    const b = await buildMove("testnet", { address: kp.publicKey(), oldPool: old, newPool: nu, amount: p.amount, fromCollateral: true, toCollateral: true, minRate, minFree: 0n, sendAnyway: true });
-    if (b.refused) console.log(`  simulation says: ${explainError(b.error)}\n  sending it anyway, so the network itself refuses it`);
-    const xdrB64 = b.xdr;
-    const res = await send(TransactionBuilder.fromXDR(xdrB64, N.passphrase), kp);
-    console.log(`  move: ${res.status} ${link(res.hash)}`);
-    const after = await check("testnet", kp.publicKey());
-    for (const x of after.positions) console.log(`  now ${money(x.amount)} in ${x.pool.name}`);
-    return res;
-  };
-  const ok = await one("1. A move the saver accepts (minimum: 95% of the rate the check showed)", null);
-  const no = await one("2. A move the guard refuses (minimum: 1000% a year)", 1000);
-  if (ok.status !== "SUCCESS" || no.status !== "FAILED") { console.log("\ndemo did not behave as expected"); process.exitCode = 1; }
+  const log = (e) => console.log(`  ${e.text}${e.url ? "\n    " + e.url : ""}`);
+  console.log("\n1. A move the saver accepts (minimum: 95% of the rate the check showed)");
+  const ok = await testnetStory({ log });
+  console.log("\n2. A move the guard refuses (minimum: 1000% a year)");
+  const no = await testnetStory({ minRatePct: 1000, log });
+  if (ok.move.status !== "SUCCESS" || no.move.status !== "FAILED") { console.log("\ndemo did not behave as expected"); process.exitCode = 1; }
+  else console.log("\nBoth behaved as expected: one move accepted, one refused with nothing moved.");
 }
 
 try {

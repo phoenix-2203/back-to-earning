@@ -262,3 +262,74 @@ export function explainError(text) {
   const m = /Error\(Contract, #(\d+)\)/.exec(text ?? "");
   return m ? `Refused: ${GUARD_ERRORS[m[1]] ?? `contract error ${m[1]}`}` : `Refused: ${String(text).slice(0, 200)}`;
 }
+
+// ---- testnet helpers shared by the command-line demo and the web page ----
+
+/** A fresh testnet account funded by friendbot (testnet only). */
+export async function fundTestnet(address) {
+  const r = await fetch(`https://friendbot.stellar.org/?addr=${encodeURIComponent(address)}`);
+  if (!r.ok && r.status !== 400) throw new Error(`friendbot answered ${r.status}`);
+}
+
+/** Unsigned deposit into a Blend pool (kind 2 = as collateral, as Blend's own app does; 0 = plain supply). */
+export async function buildDeposit(net, { address, pool, amount, collateral = true }) {
+  const n = NETWORKS[net];
+  const s = server(net);
+  const req = nativeToScVal([{ address: n.usdc, amount, request_type: collateral ? 2 : 0 }], {
+    type: { address: ["symbol", "address"], amount: ["symbol", "i128"], request_type: ["symbol", "u32"] },
+  });
+  const tx = new TransactionBuilder(await s.getAccount(address), { fee: "1000000", networkPassphrase: n.passphrase })
+    .addOperation(new Contract(pool).call("submit", addr(address), addr(address), addr(address), req)).setTimeout(300).build();
+  return (await s.prepareTransaction(tx)).toXDR();
+}
+
+/** Send a signed transaction and wait for its result: { hash, status } with status SUCCESS, FAILED or TIMEOUT. */
+export async function sendSigned(net, signedXdr) {
+  const n = NETWORKS[net];
+  const s = server(net);
+  const r = await s.sendTransaction(TransactionBuilder.fromXDR(signedXdr, n.passphrase));
+  if (r.status === "ERROR") return { hash: r.hash, status: "FAILED" };
+  for (let i = 0; i < 60; i++) {
+    const g = await s.getTransaction(r.hash);
+    if (g.status !== "NOT_FOUND") return { hash: r.hash, status: g.status };
+    await new Promise((z) => setTimeout(z, 2000));
+  }
+  return { hash: r.hash, status: "TIMEOUT" };
+}
+
+/** Sign an XDR with a local keypair (throwaway testnet accounts only). */
+export function signWith(net, xdrB64, keypair) {
+  const tx = TransactionBuilder.fromXDR(xdrB64, NETWORKS[net].passphrase);
+  tx.sign(keypair);
+  return tx.toXDR();
+}
+
+/**
+ * The whole testnet story with a throwaway key that never leaves this process:
+ * fund it, deposit into the old testnet pool, then move with the given minimum rate.
+ * minRatePct null = 95% of the rate the check shows. `log` receives plain-words lines.
+ */
+export async function testnetStory({ minRatePct = null, log = () => {} } = {}) {
+  const net = "testnet", n = NETWORKS[net];
+  const old = n.pools.find((p) => /v2 pool$/.test(p.name)).id;
+  const nu = n.pools.find((p) => /v2\.1/.test(p.name)).id;
+  const kp = Keypair.random();
+  const link = (h) => `${n.explorer}/tx/${h}`;
+  log({ step: "account", text: `Throwaway testnet account ${kp.publicKey()}`, address: kp.publicKey() });
+  await fundTestnet(kp.publicKey());
+  const d = await sendSigned(net, signWith(net, await buildDeposit(net, { address: kp.publicKey(), pool: old, amount: 500n * 10_000_000n }), kp));
+  log({ step: "deposit", text: `Deposited 500 XLM as collateral in the old testnet pool: ${d.status}`, hash: d.hash, url: link(d.hash) });
+  if (d.status !== "SUCCESS") throw new Error("the deposit did not go through");
+  const r = await check(net, kp.publicKey());
+  const p = r.positions.find((x) => x.pool.id === old);
+  log({ step: "check", text: `Check: ${units(p.amount)} XLM earning ${pct(p.rateNow).toFixed(2)}%; could earn ${pct(p.move.rateAfter).toFixed(2)}% in ${p.move.to.name}` });
+  const minRate = minRatePct == null ? (p.move.rateAfter * 95n) / 100n : BigInt(Math.round(minRatePct * 1e5));
+  log({ step: "minimum", text: `Move ${units(p.amount)} XLM with a minimum rate of ${pct(minRate).toFixed(2)}%` });
+  const b = await buildMove(net, { address: kp.publicKey(), oldPool: old, newPool: nu, amount: p.amount, fromCollateral: true, toCollateral: true, minRate, minFree: 0n, sendAnyway: true });
+  if (b.refused) log({ step: "simulation", text: `Simulation says: ${explainError(b.error)} Sending it anyway, so the network itself refuses it.` });
+  const m = await sendSigned(net, signWith(net, b.xdr, kp));
+  log({ step: "move", text: `Move: ${m.status === "SUCCESS" ? "accepted" : m.status === "FAILED" ? "refused, nothing moved" : m.status}`, hash: m.hash, url: link(m.hash), status: m.status });
+  const after = await check(net, kp.publicKey());
+  for (const x of after.positions) log({ step: "after", text: `Now ${units(x.amount)} XLM in ${x.pool.name}` });
+  return { move: m, address: kp.publicKey() };
+}

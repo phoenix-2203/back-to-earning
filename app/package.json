@@ -11,12 +11,20 @@
     "check": "node cli.js check",
     "watch": "node cli.js watch",
     "test": "node --test test/*.test.js",
-    "verify": "node verify.js"
+    "verify": "node verify.js",
+    "build:web": "esbuild page.js --bundle --format=esm --minify --target=es2022 --outfile=../web/app.bundle.js --legal-comments=linked",
+    "web": "npm run build:web && node serve.js"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "devDependencies": {
+    "@fontsource/fraunces": "^5.3.2",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@stellar/freighter-api": "^6.0.2",
+    "esbuild": "^0.25.12"
   }
 }
