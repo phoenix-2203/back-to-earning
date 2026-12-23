@@ -73,15 +73,15 @@
 </section>
 
 <section id="honest" class="honest">
-  <h2>What else does this, and the limits</h2>
+  <h2>Other ways to do this, and the limits</h2>
   <div class="tablewrap"><table>
-    <thead><tr><th>Option</th><th>What it does</th><th>How it differs</th></tr></thead>
+    <thead><tr><th>Approach</th><th>What it does</th><th>How B2E differs</th></tr></thead>
     <tbody>
-      <tr><td>Blend's own app</td><td>Shows an on-ice or frozen banner; you can withdraw, then deposit elsewhere.</td><td>Two separate steps and no minimum you set. It does not look for old savings across pools.</td></tr>
-      <tr><td>DeFindex vaults</td><td>Spread deposits across strategies and rebalance them.</td><td>You hand the money to a vault. Its deposit check is on token amounts, not on the rate you get.</td></tr>
-      <tr><td>SWITCH</td><td>Moves a <i>loan</i> between pools with a flash loan.</td><td>For borrowers. B2E is for savers without a loan.</td></tr>
-      <tr><td>Seidar</td><td>Leverage, zaps and refinancing between vaults and pools.</td><td>Its Blend calls stay inside one pool; no pool-to-pool savings move found in its code.</td></tr>
-      <tr><td>Pool graders (Mercury, BlendSentinel)</td><td>Rate pools and show their health.</td><td>Look only; they do not move anything.</td></tr>
+      <tr><td>Withdraw, then deposit by hand</td><td>The pool's own screens warn when a pool is on ice; you take the money out, then put it in elsewhere.</td><td>One signature instead of two steps, with a minimum rate and free cash you set. It also looks for old savings you may have forgotten.</td></tr>
+      <tr><td>Savings vaults</td><td>You hand your money to a vault that spreads and rebalances it across strategies.</td><td>Your savings stay in your own name in a Blend pool. The check is on the rate you get, not only on token amounts.</td></tr>
+      <tr><td>Loan movers</td><td>Move a loan from one pool to another, often with a flash loan.</td><td>Built for borrowers. B2E is for savers with no loan.</td></tr>
+      <tr><td>Moving to a different lending app</td><td>Leave Blend for another protocol or app with its own rates and rules.</td><td>B2E stays inside Blend's pools and moves only between pools from Blend's own factories.</td></tr>
+      <tr><td>Pool health dashboards</td><td>Grade pools and show their health.</td><td>They look; B2E looks, then moves only if your minimums hold.</td></tr>
     </tbody>
   </table></div>
   <ul class="limits">
@@ -99,10 +99,11 @@
     <thead><tr><th>Claim</th><th>Where to check</th></tr></thead>
     <tbody>
       <tr><td>The guard contract on testnet</td><td><a href="https://stellar.expert/explorer/testnet/contract/CBKC4FYGNDCYH3AB5C7YJX3MXNL6BF5EFN25OX2CEGNZIJDEC4SXL5Z5">CBKC4F…L5Z5</a></td></tr>
-      <tr><td>A move signed, then sent a minute later, accepted</td><td><a href="https://stellar.expert/explorer/testnet/tx/22cd3c058f421afff990a5022592784b6a6fa72a953ed5c6f74e447d6d0cf50a">22cd3c…f50a</a></td></tr>
-      <tr><td>A move asking for too high a rate, refused, nothing moved</td><td><a href="https://stellar.expert/explorer/testnet/tx/1a5cb2e42fa7e2be38f0816245396ae9bd717c99692eadf6f53af6e5c248a6b7">1a5cb2…a6b7</a></td></tr>
+      <tr><td>A move signed, then sent a minute later, accepted</td><td><a href="https://stellar.expert/explorer/testnet/tx/ceef4ab01f775e88c93581160c823f0a39c0bbb2a0d3be941408427db00b0293">ceef4a…0293</a></td></tr>
+      <tr><td>A move asking for 1000% a year, refused, nothing moved</td><td><a href="https://stellar.expert/explorer/testnet/tx/37761b9cad50de08a4435b82fd2e91e1a32bce486a81907891bd07739c067e99">37761b…7e99</a></td></tr>
+      <tr><td>Who still has savings in the old pool (23 Dec snapshot)</td><td><a href="https://github.com/phoenix-2203/back-to-earning/blob/main/docs/HOLDERS.md">HOLDERS.md</a></td></tr>
       <tr><td>The same move tested against real mainnet state (7,601.40 USDC)</td><td><a href="https://github.com/phoenix-2203/back-to-earning/blob/main/contracts/guard/src/test_mainnet.rs">test_mainnet.rs</a></td></tr>
-      <tr><td>Every claim above, re-checked in one command</td><td><code>npm run verify</code> in <code>app/</code></td></tr>
+      <tr><td>Every claim above, re-checked in one command</td><td><code>npm run verify</code> in <code>app/</code> (17 checks with <code>-- --tests</code>)</td></tr>
     </tbody>
   </table></div>
 </section>
