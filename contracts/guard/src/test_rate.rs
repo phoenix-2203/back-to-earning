@@ -35,6 +35,33 @@ fn formula_matches_mainnet_example() {
     assert!((rate - 0_0654000).abs() < 0_0002000, "got {}", rate);
 }
 
+/// The same four vectors are asserted in the web app's tests (app/test/b2e.test.js),
+/// so the page and the contract compute identical rates.
+#[test]
+fn parity_vectors() {
+    let env = Env::default();
+    let mut c = default_reserve_config();
+    c.util = 0_8000000;
+    c.r_base = 0_0300000;
+    c.r_one = 0_0400000;
+    c.r_two = 0_1200000;
+    c.r_three = 5_0000000;
+    for (supplied, borrowed, ir_mod, bstop, want) in [
+        (13_792_462i128, 12_383_304i128, 6_138_999i128, 0_2000000u32, 653_763i128),
+        (9_475_846, 20_445, 1_000_000, 0_2000000, 51),
+        (1_000_000, 500_000, 10_000_000, 0_1000000, 247_500),
+        (1_000_000, 970_000, 10_000_000, 0_2000000, 16_994_400),
+    ] {
+        let r = pool::Reserve {
+            asset: Address::generate(&env),
+            config: c.clone(),
+            data: pool::ReserveData { b_rate: 1_000_000_000_000, b_supply: supplied * S7, backstop_credit: 0, d_rate: 1_000_000_000_000, d_supply: borrowed * S7, ir_mod, last_time: 0 },
+            scalar: S7,
+        };
+        assert_eq!(supply_rate(&r, bstop), want, "{supplied} {borrowed} {ir_mod} {bstop}");
+    }
+}
+
 /// Over random pool states (utilisation 0–94%, rate modifier drifted up to a
 /// year, 6- and 7-decimal tokens, deposits from a stroop to 5x the pool), the
 /// guard's rate is compared with the interest the pool then pays over 10

@@ -1,0 +1,22 @@
+{
+  "name": "b2e",
+  "version": "0.1.0",
+  "description": "B2E (Back to Earning): find Blend savings that stopped earning and move them safely",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "b2e": "cli.js"
+  },
+  "scripts": {
+    "check": "node cli.js check",
+    "watch": "node cli.js watch",
+    "test": "node --test test/*.test.js",
+    "verify": "node verify.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  }
+}
