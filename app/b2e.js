@@ -4,7 +4,7 @@
 // Read-only except buildMove, which returns an unsigned transaction.
 import {
   rpc, TransactionBuilder, Account, Keypair, Networks, Contract, Address,
-  nativeToScVal, scValToNative, xdr,
+  nativeToScVal, scValToNative, xdr, SorobanDataBuilder, Operation,
 } from "@stellar/stellar-sdk";
 
 // Pools are the ones Blend's own app lists (blend-ui src/utils/version.ts and
@@ -198,32 +198,53 @@ export async function watch(net) {
 
 /**
  * Build the one-signature move as an unsigned transaction with the saver as
- * source. Simulates it, then adds 20% headroom to the reserved resources: a
- * pool's state can change between simulating and sending (seen on testnet).
+ * source, simulated, with 20% headroom on the reserved resources: a pool's
+ * state can change between simulating and sending (seen on testnet).
+ *
+ * If simulation refuses the move, returns { refused, error } and no
+ * transaction, unless `sendAnyway` is set: then the transaction is built from a
+ * simulation with no minimums and the saver's minimums are put back before
+ * signing, so the network itself refuses it on-chain (used by the demo).
  */
-export async function buildMove(net, { address, oldPool, newPool, amount, fromCollateral, toCollateral, minRate, minFree }) {
+export async function buildMove(net, o) {
   const n = NETWORKS[net];
   if (!n.guard) throw new Error(`moves are off on ${net}`);
   const s = server(net);
-  const account = await s.getAccount(address);
-  const tx = new TransactionBuilder(account, { fee: "1000000", networkPassphrase: n.passphrase })
-    .addOperation(new Contract(n.guard).call("move_funds",
-      addr(address), addr(oldPool), addr(newPool), addr(n.usdc),
-      nativeToScVal(amount, { type: "i128" }), nativeToScVal(fromCollateral), nativeToScVal(toCollateral),
-      nativeToScVal(minRate, { type: "i128" }), nativeToScVal(minFree, { type: "i128" })))
-    .setTimeout(600).build();
-  const sim = await s.simulateTransaction(tx);
-  if (rpc.Api.isSimulationError(sim)) return { refused: true, error: sim.error };
-  const prepared = rpc.assembleTransaction(tx, sim).build();
-  const env = prepared.toEnvelope();
-  const sd = env.v1().tx().ext().sorobanData(); const res = sd.resources();
-  res.instructions(Math.ceil(res.instructions() * 1.2));
-  res.diskReadBytes(Math.ceil(res.diskReadBytes() * 1.2) + 500);
-  res.writeBytes(Math.ceil(res.writeBytes() * 1.2) + 500);
-  const extra = Number(sd.resourceFee().toBigInt()) * 0.3 + 100_000;
-  sd.resourceFee(xdr.Int64.fromString(String(Math.ceil(Number(sd.resourceFee().toBigInt()) + extra))));
-  env.v1().tx().fee(Math.ceil(env.v1().tx().fee() + extra));
-  return { refused: false, xdr: env.toXDR("base64"), result: scValToNative(sim.result.retval) };
+  const args = (minRate, minFree) => [
+    addr(o.address), addr(o.oldPool), addr(o.newPool), addr(n.usdc),
+    nativeToScVal(o.amount, { type: "i128" }), nativeToScVal(o.fromCollateral), nativeToScVal(o.toCollateral),
+    nativeToScVal(minRate, { type: "i128" }), nativeToScVal(minFree, { type: "i128" })];
+  const op = (minRate, minFree) => new Contract(n.guard).call("move_funds", ...args(minRate, minFree));
+  const build = async (minRate, minFree) => new TransactionBuilder(await s.getAccount(o.address), { fee: "100000", networkPassphrase: n.passphrase })
+    .addOperation(op(minRate, minFree)).setTimeout(600).build();
+  let sim = await s.simulateTransaction(await build(o.minRate, o.minFree));
+  let refused = null;
+  if (rpc.Api.isSimulationError(sim)) {
+    refused = sim.error;
+    if (!o.sendAnyway) return { refused: true, error: sim.error };
+    sim = await s.simulateTransaction(await build(0n, 0n));
+    if (rpc.Api.isSimulationError(sim)) return { refused: true, error: sim.error };
+  }
+  const data = sim.transactionData.build();
+  const r = data.resources;
+  const resourceFee = BigInt(Math.ceil(Number(data.resourceFee) * 1.3) + 100_000);
+  const sd = new SorobanDataBuilder(data)
+    .setResources(Math.ceil(r.instructions * 1.2), Math.ceil(r.diskReadBytes * 1.2) + 500, Math.ceil(r.writeBytes * 1.2) + 500)
+    .setResourceFee(resourceFee)
+    .build();
+  // the auth entries recorded in simulation, with the saver's own minimums (unchanged unless sendAnyway)
+  const auth = sim.result.auth.map((a) => {
+    const w = a.toXdrObject();
+    const args = w.rootInvocation.function.contractFn.args;
+    args[7] = nativeToScVal(o.minRate, { type: "i128" }).toXdrObject();
+    args[8] = nativeToScVal(o.minFree, { type: "i128" }).toXdrObject();
+    return xdr.SorobanAuthorizationEntry.fromXdrObject(w);
+  });
+  const fee = String(resourceFee + 100_000n);
+  const tx = new TransactionBuilder(await s.getAccount(o.address), { fee, networkPassphrase: n.passphrase })
+    .addOperation(Operation.invokeContractFunction({ contract: n.guard, function: "move_funds", args: args(o.minRate, o.minFree), auth }))
+    .setSorobanData(sd).setTimeout(600).build();
+  return { refused: !!refused, error: refused, xdr: tx.toXDR(), result: refused ? null : scValToNative(sim.result.retval) };
 }
 
 /** Explain a guard error code in plain words. */
