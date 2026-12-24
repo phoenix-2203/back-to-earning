@@ -8,11 +8,12 @@ That is a real mainnet account, read live on 23 December 2026. Its 7,601.40 USDC
 
 B2E finds savings like these, shows the rate now, the rate after a move and the risks, and moves them in **one signature**. If the new pool would pay less than the lowest rate you set, or keep less cash free to withdraw than you asked for, the whole transaction is undone and nothing leaves the old pool.
 
-**Try it in a minute:** `cd app && npm ci && npm run web`, then open http://localhost:8080 and press *a real mainnet account*. No wallet is needed to check, and the testnet story runs with a throwaway key.
+**Try it in a minute:** open **[back-to-earning.vercel.app](https://back-to-earning.vercel.app/)** and press *a real mainnet account*. No wallet is needed to check, and the testnet story runs with a throwaway key. To run it yourself: `cd app && npm ci && npm run web`, then open http://localhost:8080.
 
 | | |
 | --- | --- |
 | Built for | Stellar Hacks: Full Orbit (December 2026) |
+| Live page | [back-to-earning.vercel.app](https://back-to-earning.vercel.app/) |
 | Check | Any address, mainnet or testnet, no wallet |
 | Move | Testnet only, through the guard contract [`CBKC4F…L5Z5`](https://stellar.expert/explorer/testnet/contract/CBKC4FYGNDCYH3AB5C7YJX3MXNL6BF5EFN25OX2CEGNZIJDEC4SXL5Z5) |
 | Proof | `npm run verify` re-checks the claims below from live sources: 17 checks with `-- --tests` |
