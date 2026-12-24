@@ -32,6 +32,7 @@
 <main>
 <!-- 1. Hero: the live dial and the way in -->
 <section class="hero" id="check">
+  <canvas id="aurora" class="aurora" aria-hidden="true"></canvas>
   <p class="eyebrow">For savings in Blend pools on Stellar</p>
   <h1>Your savings <span class="c">stopped earning.</span><br>See it, and move them <span class="w">safely.</span></h1>
   <p class="lede">Blend pools can be put on ice. Savings left in one earn almost nothing until someone notices. B2E finds them, shows what they could earn, and moves them in one signature that undoes itself if the result is worse than you set.</p>
@@ -41,8 +42,10 @@
       <defs><linearGradient id="dg" x1="0" x2="1"><stop offset="0" stop-color="var(--cold)"/><stop offset="1" stop-color="var(--warm)"/></linearGradient></defs>
       <path class="track" d="M40 250a240 240 0 0 1 480 0"/>
       <path id="dialfill" class="fill" d="M40 250a240 240 0 0 1 480 0" pathLength="100" stroke-dasharray="0 100"/>
+      <g id="sparks" class="sparks"></g>
       <g id="ticks"></g>
       <circle id="coldmark" r="9" cx="40" cy="250"/>
+      <circle id="tip" class="tip" cx="100" cy="250" r="10"/>
       <line id="needle" class="needle" x1="280" y1="250" x2="100" y2="250"/>
       <circle class="hub" cx="280" cy="250" r="12"/>
       <text id="dialnum" class="dialnum" x="280" y="200" text-anchor="middle">…</text>
@@ -84,6 +87,19 @@
   <p class="soft small">The 23 Dec figures come from a full read of the pool; <a href="https://github.com/phoenix-2203/back-to-earning/blob/main/docs/HOLDERS.md">method and numbers</a>. "Accounts" are Stellar addresses, not people.</p>
 </section>
 
+<!-- 2b. Data art: every account over $50, frozen -->
+<section id="frozen" class="frozen reveal">
+  <p class="eyebrow">1,281 accounts, frozen</p>
+  <h2>Each dot is one account with over $50 left in the pool on ice.</h2>
+  <div class="snowwrap"><canvas id="snow" aria-label="1,281 dots, one per account holding over $50 in the pool on ice on 23 December 2026, sized by amount band"></canvas><div id="snowtip" class="snowtip" hidden></div></div>
+  <div class="snowbar">
+    <p class="legend"><span><i class="d1"></i>784 · $50–$500</span><span><i class="d2"></i>414 · $500–$5,000</span><span><i class="d3"></i>83 · over $5,000</span></p>
+    <button type="button" id="thaw">What if they all moved?</button>
+  </div>
+  <p class="thawline" id="thawline">Together they held <b>$3,999,583</b> on 23 Dec, earning <b class="c" id="nowyear">…</b> a year.</p>
+  <p class="soft small">From the 23 Dec snapshot. Dot size shows the amount band, not the exact amount. "What if" uses today's rates and counts how their own deposits would lower the new pool's rate; rates change.</p>
+</section>
+
 <!-- 3. Replay of the two real proof moves -->
 <section id="replay" class="replay reveal">
   <p class="eyebrow">How it works</p>
@@ -95,12 +111,25 @@
     <button type="button" class="ghost replaybtn" id="replaybtn">↻ Replay</button>
   </div>
   <div class="flowwrap"><svg id="flow" class="flow" viewBox="0 0 900 310" role="img" aria-label="500 XLM moving from a pool on ice through the B2E guard to an active pool">
+    <defs>
+      <clipPath id="guardclip"><rect x="300" y="36" width="300" height="170" rx="22"/></clipPath>
+      <linearGradient id="beam" x1="0" x2="1"><stop offset="0" stop-color="var(--cold)" stop-opacity="0"/><stop offset=".5" stop-color="var(--cold)" stop-opacity=".35"/><stop offset="1" stop-color="var(--cold)" stop-opacity="0"/></linearGradient>
+    </defs>
     <path class="route" d="M140 262 H760"/>
     <path class="drop" d="M140 186 V236 M450 206 V236 M760 186 V236"/>
-    <g class="node cold"><rect x="40" y="56" width="200" height="130" rx="22"/><text x="140" y="110" class="nt">Pool on ice</text><text x="140" y="142" class="nv" id="oldrate">0.00% a year</text></g>
-    <g class="node guard" id="guardnode"><rect x="300" y="36" width="300" height="170" rx="22"/><text x="450" y="72" class="nt">B2E guard</text>
-      <text x="326" y="114" class="ck" id="ck1">○ rate ≥ your minimum</text><text x="326" y="146" class="ck" id="ck2">○ free cash ≥ your minimum</text><text x="450" y="184" class="nv small" id="minline">minimum 173.69%</text></g>
-    <g class="node warm"><rect x="660" y="56" width="200" height="130" rx="22"/><text x="760" y="110" class="nt">Active pool</text><text x="760" y="142" class="nv" id="newrate">182.83% a year</text></g>
+    <g class="node cold" id="oldnode"><rect x="40" y="56" width="200" height="130" rx="22"/><text x="140" y="110" class="nt">Pool on ice</text><text x="140" y="142" class="nv" id="oldrate">0.00% a year</text>
+      <path id="cracks" class="cracks" pathLength="100" d="M70 62 l18 22 l-8 14 l20 18 M210 180 l-14 -20 l10 -12 l-16 -16 M236 70 l-22 14 l6 16 M48 170 l20 -10 l4 -18"/></g>
+    <g class="node guard" id="guardnode"><rect x="300" y="36" width="300" height="170" rx="22"/>
+      <rect id="scan" x="230" y="36" width="70" height="170" fill="url(#beam)" clip-path="url(#guardclip)" opacity="0"/>
+      <text x="450" y="70" class="nt">B2E guard</text>
+      <text x="326" y="104" class="ck" id="ck1">○ rate ≥ your minimum</text><text x="326" y="130" class="ck" id="ck2">○ free cash ≥ your minimum</text>
+      <rect class="bartrack" x="326" y="150" width="248" height="10" rx="5"/><rect id="ratebar" class="ratebar" x="326" y="150" width="0" height="10" rx="5"/>
+      <line id="minmark" class="minmark" x1="500" y1="143" x2="500" y2="167"/>
+      <text x="450" y="190" class="nv small" id="minline">rate 182.83% · minimum 173.69%</text>
+      <g transform="rotate(-9 450 118)"><text id="stamp" class="stamp" x="450" y="132" text-anchor="middle" opacity="0">UNDONE</text></g></g>
+    <g class="node warm" id="newnode"><rect x="660" y="56" width="200" height="130" rx="22"/><text x="760" y="110" class="nt">Active pool</text><text x="760" y="142" class="nv" id="newrate">182.83% a year</text></g>
+    <g id="trail"></g>
+    <g id="ripples"></g>
     <g id="coin"><circle cx="140" cy="262" r="24" class="coin"/><text x="140" y="267" class="cointext">500</text></g>
   </svg></div>
   <p class="flowcap" id="flowcap">500 XLM in a testnet pool on ice. Minimum set to 95% of the rate shown: 173.69%. The active pool would pay 182.83%. <a href="https://stellar.expert/explorer/testnet/tx/0887c8135f1aa6422939c46b41597569c2d987627feb68162f0957e282453ee0" target="_blank" rel="noopener">See the transaction</a></p>
