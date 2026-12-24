@@ -46,13 +46,13 @@
 
 <section id="story" class="story" hidden>
   <h2>The testnet story, with a throwaway key</h2>
-  <p>This page makes a new testnet account, funds it from friendbot, deposits 500 XLM into the old testnet pool, then asks the guard to move it. The key lives only in this tab. Testnet XLM has no value.</p>
+  <p>This page makes a new testnet account, funds it from friendbot, deposits 500 XLM into a testnet pool on ice (a demo pool made with Blend's own factory), then asks the guard to move it. The key lives only in this tab. Testnet XLM has no value.</p>
   <div class="row">
     <button type="button" data-story="ok">Run a move that should be accepted</button>
     <button type="button" data-story="no" class="ghost">Run a move that should be refused</button>
   </div>
   <ol id="storylog" class="log"></ol>
-  <p class="where">Have the Freighter wallet on testnet? Put 100 testnet XLM into the old testnet pool, then check and move it with your own signature: <button type="button" class="chip" id="seed">Deposit 100 XLM with Freighter</button></p>
+  <p class="where">Have the Freighter wallet on testnet? Put 100 testnet XLM into the demo pool on ice, then check and move it with your own signature: <button type="button" class="chip" id="seed">Deposit 100 XLM with Freighter</button></p>
   <ol id="seedlog" class="log"></ol>
 </section>
 
@@ -89,7 +89,7 @@
     <li><b>No pool is safe.</b> B2E flags risks it can see; it never calls a pool safe.</li>
     <li><b>The guard contract is not audited.</b> It has tests against Blend's real contract code and real mainnet state, and it has run on testnet.</li>
     <li><b>Mainnet moves are off.</b> The guard is deployed on testnet only. On mainnet, B2E checks and does nothing else.</li>
-    <li><b>On testnet the "old" pool pays more.</b> Testnet rates are artificial, so the testnet story shows that the move and the refusal work, not a gain.</li>
+    <li><b>The testnet pool on ice is a demo.</b> Blend's testnet has no pool on ice, so we made one with Blend's own factory and put it on ice as its admin. Testnet rates are artificial (about 180% a year).</li>
   </ul>
 </section>
 
@@ -100,10 +100,11 @@
     <tbody>
       <tr><td>The guard contract on testnet</td><td><a href="https://stellar.expert/explorer/testnet/contract/CBKC4FYGNDCYH3AB5C7YJX3MXNL6BF5EFN25OX2CEGNZIJDEC4SXL5Z5">CBKC4F…L5Z5</a></td></tr>
       <tr><td>A move signed, then sent a minute later, accepted</td><td><a href="https://stellar.expert/explorer/testnet/tx/ceef4ab01f775e88c93581160c823f0a39c0bbb2a0d3be941408427db00b0293">ceef4a…0293</a></td></tr>
-      <tr><td>A move asking for 1000% a year, refused, nothing moved</td><td><a href="https://stellar.expert/explorer/testnet/tx/37761b9cad50de08a4435b82fd2e91e1a32bce486a81907891bd07739c067e99">37761b…7e99</a></td></tr>
+      <tr><td>Savings in a pool on ice, moved: accepted</td><td><a href="https://stellar.expert/explorer/testnet/tx/0887c8135f1aa6422939c46b41597569c2d987627feb68162f0957e282453ee0">0887c8…0ee0</a></td></tr>
+      <tr><td>The same, asking for 1000% a year: refused, nothing moved</td><td><a href="https://stellar.expert/explorer/testnet/tx/8337346148de48d47fd7db40396502aacff376c0ffd02ddaaa8fd6e5432afddd">833734…dddd</a></td></tr>
       <tr><td>Who still has savings in the old pool (23 Dec snapshot)</td><td><a href="https://github.com/phoenix-2203/back-to-earning/blob/main/docs/HOLDERS.md">HOLDERS.md</a></td></tr>
       <tr><td>The same move tested against real mainnet state (7,601.40 USDC)</td><td><a href="https://github.com/phoenix-2203/back-to-earning/blob/main/contracts/guard/src/test_mainnet.rs">test_mainnet.rs</a></td></tr>
-      <tr><td>Every claim above, re-checked in one command</td><td><code>npm run verify</code> in <code>app/</code> (17 checks with <code>-- --tests</code>)</td></tr>
+      <tr><td>Every claim above, re-checked in one command</td><td><code>npm run verify</code> in <code>app/</code> (19 checks with <code>-- --tests</code>)</td></tr>
     </tbody>
   </table></div>
 </section>

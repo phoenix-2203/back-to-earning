@@ -17,8 +17,8 @@ export const CLAIMS = {
   vaultContract: "CDB2WMKQQNVZMEBY7Q7GZ5C7E7IAFSNMZ7GGVD6WKTCEWK7XOIAVZSAP", // a savings-vault strategy contract holding most of the old pool
   proofs: [
     { hash: "ceef4ab01f775e88c93581160c823f0a39c0bbb2a0d3be941408427db00b0293", expect: true, what: "a move signed, then sent 60 s later, accepted" },
-    { hash: "e5caee188686a0bf70013adf04d88bfce85b3667ad3470ab0aed23e6560c2156", expect: true, what: "a move with a 95%-of-shown-rate minimum, accepted" },
-    { hash: "37761b9cad50de08a4435b82fd2e91e1a32bce486a81907891bd07739c067e99", expect: false, what: "a move asking for 1000% a year, refused" },
+    { hash: "0887c8135f1aa6422939c46b41597569c2d987627feb68162f0957e282453ee0", expect: true, what: "a move out of the demo pool on ice, with a 95%-of-shown-rate minimum, accepted" },
+    { hash: "8337346148de48d47fd7db40396502aacff376c0ffd02ddaaa8fd6e5432afddd", expect: false, what: "a move out of the demo pool on ice asking for 1000% a year, refused" },
   ],
 };
 const HORIZON = "https://horizon-testnet.stellar.org";
@@ -64,6 +64,9 @@ async function testnet() {
   ok(sha === CLAIMS.guardWasmSha256, "The deployed guard is the build from contracts/guard", `${g}\n      wasm sha256 ${sha}`);
   const fac = await call("testnet", g, "factories");
   ok(JSON.stringify(fac) === JSON.stringify(CLAIMS.guardFactories), "It trusts only Blend's two testnet pool factories", fac.join(", "));
+  const demo = NETWORKS.testnet.pools.find((p) => p.demoOld);
+  const dc = await call("testnet", demo.id, "get_config");
+  ok(dc.status === 2, "The testnet demo pool is on ice (status 2, set by its admin), like the old mainnet pool", demo.id);
   for (const pool of NETWORKS.testnet.pools) {
     const hits = await Promise.all(fac.map((f) => call("testnet", f, "is_pool", [nativeToScVal(pool.id, { type: "address" })])));
     ok(hits.some(Boolean), `${pool.name} comes from one of those factories`, pool.id);

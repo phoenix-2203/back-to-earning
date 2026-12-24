@@ -16,7 +16,7 @@ B2E finds savings like these, shows the rate now, the rate after a move and the 
 | Live page | [back-to-earning.vercel.app](https://back-to-earning.vercel.app/) |
 | Check | Any address, mainnet or testnet, no wallet |
 | Move | Testnet only, through the guard contract [`CBKC4F…L5Z5`](https://stellar.expert/explorer/testnet/contract/CBKC4FYGNDCYH3AB5C7YJX3MXNL6BF5EFN25OX2CEGNZIJDEC4SXL5Z5) |
-| Proof | `npm run verify` re-checks the claims below from live sources: 17 checks with `-- --tests` |
+| Proof | `npm run verify` re-checks the claims below from live sources: 19 checks with `-- --tests` |
 | Tests | 13 contract tests (one on real mainnet state), 6 library tests |
 | Builder | ph0enix ([phoenix-2203](https://github.com/phoenix-2203)) |
 
@@ -94,8 +94,9 @@ The safety fund is shown in dollars from Blend's backstop, or as *unknown* when 
 | --- | --- |
 | The guard on testnet is the build in this repo | [`CBKC4F…L5Z5`](https://stellar.expert/explorer/testnet/contract/CBKC4FYGNDCYH3AB5C7YJX3MXNL6BF5EFN25OX2CEGNZIJDEC4SXL5Z5); `npm run verify -- --tests` rebuilds it and compares the bytes (sha256 `ce37afac…fc5e`) |
 | A move signed, then sent 60 seconds later, was accepted | [`ceef4a…0293`](https://stellar.expert/explorer/testnet/tx/ceef4ab01f775e88c93581160c823f0a39c0bbb2a0d3be941408427db00b0293) |
-| A move asking for 1000% a year was refused and nothing moved | [`37761b…7e99`](https://stellar.expert/explorer/testnet/tx/37761b9cad50de08a4435b82fd2e91e1a32bce486a81907891bd07739c067e99) |
-| A move with a minimum of 95% of the shown rate was accepted | [`e5caee…2156`](https://stellar.expert/explorer/testnet/tx/e5caee188686a0bf70013adf04d88bfce85b3667ad3470ab0aed23e6560c2156) |
+| Savings in a pool on ice, moved with a minimum of 95% of the shown rate: accepted | [`0887c8…0ee0`](https://stellar.expert/explorer/testnet/tx/0887c8135f1aa6422939c46b41597569c2d987627feb68162f0957e282453ee0) |
+| The same, asking for 1000% a year: refused, nothing moved | [`833734…dddd`](https://stellar.expert/explorer/testnet/tx/8337346148de48d47fd7db40396502aacff376c0ffd02ddaaa8fd6e5432afddd) |
+| A testnet pool on ice to recreate the mainnet case, made with Blend's own factory | [`CDHOZQ…GTTJ`](https://stellar.expert/explorer/testnet/contract/CDHOZQY4V4PF5J7IVLQ6OODBWUDCKHQOKWSG35EQKID4QXP7IWRFGTTJ), made by [`app/demo-pool.js`](app/demo-pool.js) |
 | The move works on real mainnet state: 7,601.40 USDC moved, collateral kept | [`test_mainnet.rs`](contracts/guard/src/test_mainnet.rs), on 18 real ledger entries saved at ledger 66,138,438 |
 | Blend's contracts in the tests are the ones on mainnet | `blend-contract-sdk` 2.25.0, whose pool wasm is byte-identical to mainnet's (`a41fc53d…`) |
 | The rate maths matches Blend's | `formula_matches_mainnet_example` and 150 random pool states in [`test_rate.rs`](contracts/guard/src/test_rate.rs) |
@@ -109,7 +110,7 @@ All testnet transactions are also read from Horizon by `npm run verify`, because
 - **No pool is safe.** B2E shows the risks it can see; it never calls a pool safe.
 - **The guard contract is not audited.**
 - **Mainnet moves are off.** The guard is deployed on testnet only. On mainnet, B2E checks and does nothing else.
-- **On testnet the "old" pool pays more than the new one.** Testnet rates are artificial, so the testnet story proves the move and the refusal work, not a gain.
+- **The testnet pool on ice is a demo.** Blend's testnet has no pool on ice, so ph0enix made one with Blend's own testnet factory and put it on ice as its admin ([`app/demo-pool.js`](app/demo-pool.js)). Testnet rates are artificial (about 180% a year), so the testnet story proves the move and the refusal work; the real gap is the mainnet one.
 - **USDC only on mainnet; XLM on testnet,** because Blend's testnet USDC is not freely available.
 - **Five mainnet pools are watched,** listed in [`app/b2e.js`](app/b2e.js). A pool not on that list is not found.
 - **A little dust can stay behind.** The move signs an exact amount; interest earned between the check and the send stays in the old pool (about 0.0002 XLM in the testnet moves).
@@ -124,7 +125,7 @@ npm ci
 npm run web                     # the page on http://localhost:8080
 node cli.js check               # the example mainnet account; or: node cli.js check G...
 node cli.js watch               # every watched pool and its flags
-node cli.js demo --testnet      # a throwaway testnet key: one move accepted, one refused
+node cli.js demo --testnet      # a throwaway testnet key: savings in a pool on ice, one move accepted, one refused
 npm test                        # library tests
 npm run verify                  # live checks; add -- --tests for the test suites and the rebuild
 ```
@@ -138,7 +139,7 @@ cargo test --release
 cargo build --release --target wasm32v1-none
 ```
 
-On the page, **Testnet (check and move)** with the Freighter wallet set to Testnet lets you deposit 100 testnet XLM into the old testnet pool and then move it with your own signature.
+On the page, **Testnet (check and move)** with the Freighter wallet set to Testnet lets you deposit 100 testnet XLM into the demo pool on ice and then move it with your own signature.
 
 ## Stellar pieces used
 

@@ -36,6 +36,9 @@ export const NETWORKS = {
     pools: [
       { id: "CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q", name: "Blend Testnet v2.1 pool", backstop: "CBGSFY6NR5TSCQJH5EGVMCFTHLZBCAO7YPIW426WSD46V3TESPA3U6DI" },
       { id: "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF", name: "Blend Testnet v2 pool", backstop: "CBDVWXT433PRVTUNM56C3JREF3HIZHRBA64NB2C3B2UNCKIS65ZYCLZA" },
+      // made with demo-pool.js from Blend's v2.1 testnet factory, then put on ice by its admin (ph0enix),
+      // to recreate the mainnet situation on testnet: savings in a pool on ice earn about nothing
+      { id: "CDHOZQY4V4PF5J7IVLQ6OODBWUDCKHQOKWSG35EQKID4QXP7IWRFGTTJ", name: "B2E demo pool (on ice)", backstop: "CBGSFY6NR5TSCQJH5EGVMCFTHLZBCAO7YPIW426WSD46V3TESPA3U6DI", demoOld: true },
     ],
     guard: "CBKC4FYGNDCYH3AB5C7YJX3MXNL6BF5EFN25OX2CEGNZIJDEC4SXL5Z5",
     example: null,
@@ -306,26 +309,25 @@ export function signWith(net, xdrB64, keypair) {
 
 /**
  * The whole testnet story with a throwaway key that never leaves this process:
- * fund it, deposit into the old testnet pool, then move with the given minimum rate.
+ * fund it, deposit into the demo pool on ice, then move with the given minimum rate.
  * minRatePct null = 95% of the rate the check shows. `log` receives plain-words lines.
  */
 export async function testnetStory({ minRatePct = null, log = () => {} } = {}) {
   const net = "testnet", n = NETWORKS[net];
-  const old = n.pools.find((p) => /v2 pool$/.test(p.name)).id;
-  const nu = n.pools.find((p) => /v2\.1/.test(p.name)).id;
+  const old = n.pools.find((p) => p.demoOld).id;
   const kp = Keypair.random();
   const link = (h) => `${n.explorer}/tx/${h}`;
   log({ step: "account", text: `Throwaway testnet account ${kp.publicKey()}`, address: kp.publicKey() });
   await fundTestnet(kp.publicKey());
   const d = await sendSigned(net, signWith(net, await buildDeposit(net, { address: kp.publicKey(), pool: old, amount: 500n * 10_000_000n }), kp));
-  log({ step: "deposit", text: `Deposited 500 XLM as collateral in the old testnet pool: ${d.status}`, hash: d.hash, url: link(d.hash) });
+  log({ step: "deposit", text: `Deposited 500 XLM as collateral in the B2E demo pool, which is on ice: ${d.status}`, hash: d.hash, url: link(d.hash) });
   if (d.status !== "SUCCESS") throw new Error("the deposit did not go through");
   const r = await check(net, kp.publicKey());
   const p = r.positions.find((x) => x.pool.id === old);
   log({ step: "check", text: `Check: ${units(p.amount)} XLM earning ${pct(p.rateNow).toFixed(2)}%; could earn ${pct(p.move.rateAfter).toFixed(2)}% in ${p.move.to.name}` });
   const minRate = minRatePct == null ? (p.move.rateAfter * 95n) / 100n : BigInt(Math.round(minRatePct * 1e5));
   log({ step: "minimum", text: `Move ${units(p.amount)} XLM with a minimum rate of ${pct(minRate).toFixed(2)}%` });
-  const b = await buildMove(net, { address: kp.publicKey(), oldPool: old, newPool: nu, amount: p.amount, fromCollateral: true, toCollateral: true, minRate, minFree: 0n, sendAnyway: true });
+  const b = await buildMove(net, { address: kp.publicKey(), oldPool: old, newPool: p.move.to.id, amount: p.amount, fromCollateral: true, toCollateral: true, minRate, minFree: 0n, sendAnyway: true });
   if (b.refused) log({ step: "simulation", text: `Simulation says: ${explainError(b.error)} Sending it anyway, so the network itself refuses it.` });
   const m = await sendSigned(net, signWith(net, b.xdr, kp));
   log({ step: "move", text: `Move: ${m.status === "SUCCESS" ? "accepted" : m.status === "FAILED" ? "refused, nothing moved" : m.status}`, hash: m.hash, url: link(m.hash), status: m.status });

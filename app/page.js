@@ -162,7 +162,7 @@ $("#seed").addEventListener("click", async () => {
   const net = "testnet", say = (t) => $("#seedlog").insertAdjacentHTML("beforeend", `<li>${t}</li>`);
   try {
     const who = await wallet(net, null);
-    const old = NETWORKS[net].pools.find((p) => /v2 pool$/.test(p.name)).id;
+    const old = NETWORKS[net].pools.find((p) => p.demoOld).id;
     say(`Depositing 100 XLM as collateral from ${short(who)}…`);
     const r = await sendSigned(net, await sign(net, await buildDeposit(net, { address: who, pool: old, amount: 100n * 10_000_000n }), who));
     say(`${r.status === "SUCCESS" ? "Done" : r.status}: ${txLink(net, r.hash)}`);
