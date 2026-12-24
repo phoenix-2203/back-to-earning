@@ -6,6 +6,13 @@
 <title>B2E: Back to Earning</title>
 <meta name="description" content="Your savings stopped earning. See it, and move them safely. A checker for Blend pools on Stellar, and a one-signature move that undoes itself if the result is worse than you set.">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0F0B1E">
+<meta property="og:title" content="B2E: Back to Earning">
+<meta property="og:description" content="Your savings stopped earning. See it, and move them safely.">
+<meta property="og:image" content="https://back-to-earning.vercel.app/cover.png">
+<meta property="og:url" content="https://back-to-earning.vercel.app/">
+<meta name="twitter:card" content="summary_large_image">
 <script>
   try { const t = localStorage.getItem("b2e-theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
 </script>
@@ -13,7 +20,7 @@
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#" aria-label="B2E home"><img src="mark.svg" alt="" width="28" height="28"><span>B2E</span><small>Back to Earning</small></a>
+  <a class="brand" href="#" aria-label="B2E home"><img src="mark.svg" alt="" width="34" height="34"><span>B2E</span></a>
   <nav>
     <a href="#check">Check</a><a href="#watch">Pools</a><a href="#how">How it works</a><a href="#honest">Limits</a><a href="#proof">Proof</a>
     <button id="theme" type="button" aria-label="Switch light or dark"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
@@ -22,43 +29,63 @@
 
 <main>
 <section class="hero" id="check">
-  <p class="eyebrow">For savings in Blend pools on Stellar</p>
-  <h1>Your savings stopped&nbsp;earning.<br><em>See it, and move them safely.</em></h1>
-  <p class="lede">Paste any Stellar address. No wallet needed to look. B2E reads the Blend pools straight from the network and shows what your savings earn now, what they could earn, and the risks of moving.</p>
+  <p class="eyebrow">Blend pools on Stellar · read live</p>
+  <h1>Your savings <span class="c">stopped earning.</span><br>See it, and move them <span class="w">safely.</span></h1>
+
+  <figure class="dialbox" aria-labelledby="dialcap">
+    <svg id="dial" class="dial" viewBox="0 0 560 270" role="img" aria-label="Rate now and rate after a move">
+      <defs><linearGradient id="dg" x1="0" x2="1"><stop offset="0" stop-color="var(--cold)"/><stop offset="1" stop-color="var(--warm)"/></linearGradient></defs>
+      <path class="track" d="M40 250a240 240 0 0 1 480 0"/>
+      <path id="dialfill" class="fill" d="M40 250a240 240 0 0 1 480 0" pathLength="100" stroke-dasharray="0 100"/>
+      <g id="ticks"></g>
+      <circle id="coldmark" r="9" cx="40" cy="250"/>
+      <line id="needle" class="needle" x1="280" y1="250" x2="100" y2="250"/>
+      <circle class="hub" cx="280" cy="250" r="12"/>
+      <text id="dialnum" class="dialnum" x="280" y="200" text-anchor="middle">…</text>
+    </svg>
+    <div class="read"><span class="c" id="readnow">now …</span><span class="w" id="readafter">after the move …</span></div>
+    <figcaption id="dialcap" class="big">Reading Blend pools on mainnet…</figcaption>
+  </figure>
 
   <form id="form" class="ask" autocomplete="off">
     <label for="addr" class="sr">Stellar address</label>
-    <input id="addr" name="addr" placeholder="G… or C… address" spellcheck="false" required>
+    <input id="addr" name="addr" placeholder="Paste a G… or C… address" spellcheck="false" required>
     <select id="net" aria-label="Network">
-      <option value="mainnet">Mainnet (check only)</option>
-      <option value="testnet">Testnet (check and move)</option>
+      <option value="mainnet">Mainnet</option>
+      <option value="testnet">Testnet</option>
     </select>
     <button type="submit">Check</button>
   </form>
-  <p class="chips">Try:
-    <button type="button" class="chip" data-example="mainnet">a real mainnet account with 7,601 USDC on ice</button>
+  <p class="chips">Try
+    <button type="button" class="chip" data-example="mainnet">a real account on ice</button>
     <button type="button" class="chip" data-story="ok">the testnet story, no wallet</button>
   </p>
-  <p class="ticks"><span>Reads public chain data only</span><span>Nothing stored</span><span>Moves are testnet only</span></p>
+  <p class="ticks"><span>No wallet needed to check</span><span>Nothing stored</span><span>Moves are testnet only</span></p>
+</section>
+
+<section class="stats" aria-label="The problem in numbers">
+  <div class="stat"><b class="c" id="stuck">…</b><span>still in a Blend pool on ice, read now</span></div>
+  <div class="stat"><b>1,281</b><span>accounts held over $50 there on 23 Dec (<a href="https://github.com/phoenix-2203/back-to-earning/blob/main/docs/HOLDERS.md">how we counted</a>)</span></div>
+  <div class="stat"><b class="w">1 signature</b><span>to move, undone if it pays under your minimum</span></div>
 </section>
 
 <section id="out" class="out" aria-live="polite"></section>
 
 <section id="story" class="story" hidden>
   <h2>The testnet story, with a throwaway key</h2>
-  <p>This page makes a new testnet account, funds it from friendbot, deposits 500 XLM into a testnet pool on ice (a demo pool made with Blend's own factory), then asks the guard to move it. The key lives only in this tab. Testnet XLM has no value.</p>
+  <p class="soft">This page makes a new testnet account, funds it from friendbot, deposits 500 XLM into a testnet pool on ice (a demo pool made with Blend's own factory), then asks the guard to move it. The key lives only in this tab. Testnet XLM has no value; testnet rates are artificial.</p>
   <div class="row">
     <button type="button" data-story="ok">Run a move that should be accepted</button>
     <button type="button" data-story="no" class="ghost">Run a move that should be refused</button>
   </div>
   <ol id="storylog" class="log"></ol>
-  <p class="where">Have the Freighter wallet on testnet? Put 100 testnet XLM into the demo pool on ice, then check and move it with your own signature: <button type="button" class="chip" id="seed">Deposit 100 XLM with Freighter</button></p>
+  <p class="soft">Have the Freighter wallet on testnet? Put 100 testnet XLM into the demo pool on ice, then check and move it with your own signature: <button type="button" class="chip" id="seed">Deposit 100 XLM with Freighter</button></p>
   <ol id="seedlog" class="log"></ol>
 </section>
 
 <section id="watch" class="watch">
   <h2>Pools B2E watches <small id="watchnet">mainnet, USDC</small></h2>
-  <p>Read live each time you open this page. A flag means: on ice or frozen, stopped paying, under 5% of the money free to withdraw, or the safety fund leaving.</p>
+  <p class="soft">Read live each time you open this page. A flag means: on ice or frozen, stopped paying, under 5% of the money free to withdraw, or the safety fund leaving.</p>
   <div class="tablewrap"><table id="pools"><thead><tr><th>Pool</th><th>Status</th><th>Rate a year</th><th>Saved</th><th>Lent out</th><th>Free to withdraw</th><th>Safety fund</th><th>Flags</th></tr></thead><tbody><tr><td colspan="8">Reading the network…</td></tr></tbody></table></div>
 </section>
 
@@ -88,7 +115,7 @@
     <li><b>The rate changes.</b> Every rate here is today's, read from the network now. It moves as people borrow and repay.</li>
     <li><b>No pool is safe.</b> B2E flags risks it can see; it never calls a pool safe.</li>
     <li><b>The guard contract is not audited.</b> It has tests against Blend's real contract code and real mainnet state, and it has run on testnet.</li>
-    <li><b>Mainnet moves are off.</b> The guard is deployed on testnet only. On mainnet, B2E checks and does nothing else.</li>
+    <li><b>Mainnet moves are off.</b> The guard is deployed on testnet only. On mainnet, B2E checks and shows the two manual steps in Blend's app.</li>
     <li><b>The testnet pool on ice is a demo.</b> Blend's testnet has no pool on ice, so we made one with Blend's own factory and put it on ice as its admin. Testnet rates are artificial (about 180% a year).</li>
   </ul>
 </section>

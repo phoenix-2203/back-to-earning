@@ -2,9 +2,12 @@
 
 **Your savings stopped earning. See it, and move them safely.**
 
-![A real mainnet account checked by B2E: 7,601.40 USDC in the Blend v2 Fixed pool, on ice, earning 0.0005% a year; an active pool would pay about 6.5%, with the lent-out share, free cash and safety fund shown](docs/screens/check-light.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screens/check-dark.png">
+  <img src="docs/screens/check-light.png" alt="A real mainnet account checked by B2E: 7,601.40 USDC in the Blend v2 Fixed pool, on ice, earning 0.0006% a year; an active pool would pay about 6.5%, with the lent-out share, free cash, safety fund and the two manual steps shown">
+</picture>
 
-That is a real mainnet account, read live on 23 December 2026. Its 7,601.40 USDC sits as collateral in a Blend pool that was put on ice. It earns 0.0005% a year. An active Blend pool would pay about 6.5%.
+That is a real mainnet account, read live on 23 December 2026. Its 7,601.40 USDC sits as collateral in a Blend pool that was put on ice. It earns about 0.0006% a year. An active Blend pool would pay about 6.5%.
 
 B2E finds savings like these, shows the rate now, the rate after a move and the risks, and moves them in **one signature**. If the new pool would pay less than the lowest rate you set, or keep less cash free to withdraw than you asked for, the whole transaction is undone and nothing leaves the old pool.
 
@@ -109,7 +112,7 @@ All testnet transactions are also read from Horizon by `npm run verify`, because
 - **The rate changes.** Every rate is today's, read from the network when you ask. It moves as people borrow and repay.
 - **No pool is safe.** B2E shows the risks it can see; it never calls a pool safe.
 - **The guard contract is not audited.**
-- **Mainnet moves are off.** The guard is deployed on testnet only. On mainnet, B2E checks and does nothing else.
+- **Mainnet moves are off.** The guard is deployed on testnet only. On mainnet, B2E checks and links the two manual steps in Blend's app (withdraw, then deposit), which have no minimum-rate check.
 - **The testnet pool on ice is a demo.** Blend's testnet has no pool on ice, so ph0enix made one with Blend's own testnet factory and put it on ice as its admin ([`app/demo-pool.js`](app/demo-pool.js)). Testnet rates are artificial (about 180% a year), so the testnet story proves the move and the refusal work; the real gap is the mainnet one.
 - **USDC only on mainnet; XLM on testnet,** because Blend's testnet USDC is not freely available.
 - **Five mainnet pools are watched,** listed in [`app/b2e.js`](app/b2e.js). A pool not on that list is not found.
@@ -169,4 +172,4 @@ This repository was started on 22 December 2026 as Fairfill, a cash-out check. T
 
 ## Licence
 
-[MIT](LICENSE), © 2026 ph0enix. Fonts: Fraunces and IBM Plex Mono, SIL Open Font Licence. Not financial advice.
+[MIT](LICENSE), © 2026 ph0enix. Fonts: Unbounded, Manrope and Geist Mono, SIL Open Font Licence. Not financial advice.

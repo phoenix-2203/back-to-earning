@@ -11,6 +11,25 @@ const rate = (r, dp = 2) => `${pct(r).toFixed(dp)}%`;
 const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const txLink = (net, h) => `<a href="${NETWORKS[net].explorer}/tx/${h}" target="_blank" rel="noopener">${short(h)}</a>`;
 
+// ---- the dial: cold marker = rate now, needle and warm arc = rate after the move ----
+const SCALES = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
+function setDial(now, after, caption) {
+  const a = pct(after), n = pct(now);
+  const max = SCALES.find((x) => x >= a * 1.25) ?? 1000;
+  const frac = (v) => Math.max(0, Math.min(1, v / max));
+  $("#dialfill").setAttribute("stroke-dasharray", `${(frac(a) * 100).toFixed(2)} 100`);
+  $("#needle").style.transform = `rotate(${frac(a) * 180}deg)`;
+  $("#coldmark").style.transform = `rotate(${frac(n) * 180}deg)`;
+  $("#dialnum").textContent = rate(after);
+  $("#readnow").textContent = `now ${rate(now, n < 0.01 ? 4 : 2)}`;
+  $("#readafter").textContent = `after the move ${rate(after)}`;
+  $("#ticks").innerHTML = [0, 0.5, 1].map((f) => {
+    const t = Math.PI * (1 - f), c = Math.cos(t), si = Math.sin(t);
+    return `<text x="${280 + 196 * c}" y="${250 - 196 * si + (f === 0.5 ? 4 : -6)}" text-anchor="middle">${max * f}%</text>`;
+  }).join("");
+  if (caption) $("#dialcap").innerHTML = caption;
+}
+
 // ---- theme ----
 $("#theme").addEventListener("click", () => {
   const dark = matchMedia("(prefers-color-scheme: dark)").matches;
@@ -23,6 +42,7 @@ $("#theme").addEventListener("click", () => {
 // ---- check ----
 const out = $("#out");
 async function runCheck(net, address) {
+  heroSet = true;
   out.innerHTML = `<p class="empty">Reading Blend pools on ${net}…</p>`;
   history.replaceState(null, "", `?net=${net}&a=${address}#check`);
   try {
@@ -34,6 +54,8 @@ async function runCheck(net, address) {
     out.innerHTML = r.positions.map((p, i) => page(net, address, p, i)).join("") +
       `<p class="ticks"><span>Read from the network at ${new Date(r.readAt).toLocaleTimeString()}</span><span>Rates change; these are today's</span></p>`;
     r.positions.forEach((p, i) => p.move && wireMove(net, address, p, i));
+    const top = r.positions.find((p) => p.move);
+    if (top) setDial(top.rateNow, top.move.rateAfter, `${money(top.amount, net)} in ${esc(top.pool.name)} · <span class="w">${top.move.yearlyDifference >= 0n ? "+" : "−"}${money(top.move.yearlyDifference < 0n ? -top.move.yearlyDifference : top.move.yearlyDifference, net)} a year</span>`);
   } catch (e) {
     out.innerHTML = `<p class="empty">Could not read the network: ${esc(e.message ?? e)}. Try again in a moment.</p>`;
   }
@@ -55,7 +77,7 @@ function page(net, address, p, i) {
       ["Safety fund", m.safetyFundUsd == null ? "unknown" : `$${Math.round(m.safetyFundUsd).toLocaleString("en-US")}${m.safetyFundQueuedPct == null ? "" : `, ${m.safetyFundQueuedPct.toFixed(1)}% queued to leave`}`],
     );
   }
-  const stamp = p.stopped ? `<span class="stamp">STOPPED EARNING</span>` : `<span class="stamp ok">EARNING</span>`;
+  const stamp = p.stopped ? `<span class="tag cold">Stopped earning</span>` : `<span class="tag warm">Earning</span>`;
   const defMin = m ? (Number(m.rateAfter) * 0.95) / 1e5 : 0;
   const moveBox = !m ? `<p class="where">${esc(p.why ?? "No active pool to move to.")}</p>` : `
     <div class="move">
@@ -66,10 +88,13 @@ function page(net, address, p, i) {
       </div>
       <p class="where" style="margin:0">If the new pool would pay less than your rate, or have less free cash than you set, the whole move is undone and nothing leaves the old pool. Default free cash: enough to take your own money out again.</p>
       ${net === "mainnet"
-        ? `<p class="result">Mainnet moves are off: the guard contract is deployed on testnet only and is not audited. Switch the network to testnet to try a move.</p>`
+        ? `<p class="result">Mainnet moves are off: the guard contract is deployed on testnet only and is not audited. Until then, the same move is two steps in Blend's own app, without the minimum-rate check:</p>
+           <ol class="manual"><li><a href="https://mainnet.blend.capital/withdraw?poolId=${p.pool.id}&assetId=${NETWORKS[net].usdc}" target="_blank" rel="noopener">Withdraw ${money(p.amount, net)} from ${esc(p.pool.name)}</a></li>
+           <li><a href="https://mainnet.blend.capital/supply?poolId=${m.to.id}&assetId=${NETWORKS[net].usdc}" target="_blank" rel="noopener">Deposit it into ${esc(m.to.name)}</a>, then check the rate it shows before you confirm.</li></ol>
+           <p class="where" style="margin:0">To try the one-signature move, switch the network to testnet.</p>`
         : `<div class="row" style="margin:0"><button type="button" id="mv${i}">Connect Freighter and move</button></div><div id="res${i}"></div>`}
     </div>`;
-  return `<article class="page">${stamp}<h3>${money(p.amount, net)}</h3><p class="where">in ${esc(p.pool.name)}, ${esc(p.pool.status)}</p>
+  return `<article class="card ${p.stopped ? "cold" : ""}">${stamp}<h3>${money(p.amount, net)}</h3><p class="where">in ${esc(p.pool.name)}, ${esc(p.pool.status)}</p>
     <dl class="lines">${lines.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${moveBox}</article>`;
 }
 
@@ -137,16 +162,17 @@ const story = $("#story"), log = $("#storylog");
 let running = false;
 document.querySelectorAll("[data-story]").forEach((b) => b.addEventListener("click", async () => {
   story.hidden = false;
-  if (b.classList.contains("chip")) { story.scrollIntoView({ behavior: "smooth" }); return; }
+  if (b.classList.contains("chip")) story.scrollIntoView({ behavior: "smooth" });
   if (running) return;
   running = true;
   document.querySelectorAll("#story [data-story]").forEach((x) => (x.disabled = true));
   const refuse = b.dataset.story === "no";
+  const dialLog = (e) => { if (e.step === "check") { const m = e.text.match(/earning ([\d.]+)%; could earn ([\d.]+)%/); if (m) setDial(BigInt(Math.round(+m[1] * 1e5)), BigInt(Math.round(+m[2] * 1e5)), "Testnet story: 500 XLM in the demo pool on ice"); } };
   log.innerHTML = `<li>${refuse ? "Asking for 1000% a year, which no pool pays." : "Asking for 95% of the rate the check shows."}</li>`;
   try {
     const r = await testnetStory({
       minRatePct: refuse ? 1000 : null,
-      log: (e) => log.insertAdjacentHTML("beforeend", `<li class="${e.status === "SUCCESS" ? "up" : e.status === "FAILED" ? "down" : ""}">${esc(e.text)}${e.hash ? ` ${txLink("testnet", e.hash)}` : ""}</li>`),
+      log: (e) => dialLog(e) || log.insertAdjacentHTML("beforeend", `<li class="${e.status === "SUCCESS" ? "up" : e.status === "FAILED" ? "down" : ""}">${esc(e.text)}${e.hash ? ` ${txLink("testnet", e.hash)}` : ""}</li>`),
     });
     log.insertAdjacentHTML("beforeend", `<li>Check this account yourself: <a href="?net=testnet&a=${r.address}#check">${short(r.address)}</a></li>`);
   } catch (e) {
@@ -171,6 +197,7 @@ $("#seed").addEventListener("click", async () => {
 });
 
 // ---- watched pools ----
+let heroSet = false;
 async function loadPools(net) {
   $("#watchnet").textContent = `${net}, ${sym(net)}`;
   const body = $("#pools tbody");
@@ -179,11 +206,19 @@ async function loadPools(net) {
     body.innerHTML = rows.map((p) => {
       const r = p.reserve;
       const fund = p.backstop?.usd == null ? "unknown" : `$${Math.round(p.backstop.usd).toLocaleString("en-US")}`;
-      return `<tr><td>${esc(p.name)}</td><td>${esc(p.statusName ?? "")}</td>
+      return `<tr class="${p.flags.length ? "flagged" : ""}"><td>${esc(p.name)}</td><td>${esc(p.statusName ?? "")}</td>
         <td class="num">${r ? rate(r.rate) : "–"}</td><td class="num">${r ? money(r.supplied, net) : "–"}</td>
         <td class="num">${r ? r.lent + "%" : "–"}</td><td class="num">${r ? money(r.free, net) : "–"}</td>
         <td class="num">${fund}</td><td class="flag">${p.flags.map(esc).join("; ")}</td></tr>`;
     }).join("");
+    if (net === "mainnet") {
+      const iced = rows.filter((p) => p.status >= 2 && p.reserve).sort((x, y) => (y.reserve.supplied > x.reserve.supplied ? 1 : -1))[0];
+      const best = rows.filter((p) => p.status <= 1 && p.reserve).sort((x, y) => (y.reserve.rate > x.reserve.rate ? 1 : -1))[0];
+      if (iced && best) {
+        $("#stuck").textContent = `$${(units(iced.reserve.supplied) / 1e6).toFixed(2)}M`;
+        if (!heroSet) setDial(iced.reserve.rate, best.reserve.rate, `${esc(iced.name)}, ${esc(iced.statusName)} · the best active pool pays <span class="w">${rate(best.reserve.rate)}</span>`);
+      }
+    }
   } catch (e) {
     body.innerHTML = `<tr><td colspan="8">Could not read the network: ${esc(e.message ?? e)}</td></tr>`;
   }
