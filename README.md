@@ -11,6 +11,8 @@ That is a real mainnet account, read live on 23 December 2026. Its 7,601.40 USDC
 
 B2E finds savings like these, shows the rate now, the rate after a move and the risks, and moves them in **one signature**. If the new pool would pay less than the lowest rate you set, or keep less cash free to withdraw than you asked for, the whole transaction is undone and nothing leaves the old pool.
 
+**The landing page** reads the pools live: a rate dial, the old pool draining since 23 December, the 1,281 accounts drawn as frozen dots, and a replay of the accepted and refused testnet moves.
+
 **Try it in a minute:** open **[back-to-earning.vercel.app](https://back-to-earning.vercel.app/)** and press *a real account on ice*, or go straight to [the app](https://back-to-earning.vercel.app/app/). No wallet is needed to check, and [the testnet story](https://back-to-earning.vercel.app/app/?story=ok) runs with a throwaway key. To run it yourself: `cd app && npm ci && npm run web`, then open http://localhost:8080.
 
 | | |
@@ -37,6 +39,8 @@ One such pool is the Blend v2 Fixed pool (`CAJJZS…BXBD`). A full read of it on
 - 45 accounts still *depositing* USDC into it in the 7 days before.
 
 "Accounts" are Stellar addresses, not people: one person can have several. Most of the rest of the pool belongs to one savings-vault contract, which its owner can move.
+
+**What if they all moved?** The rate a saver sees counts their own deposit, and so does B2E's check. Moved together into the best active pool, those 1,281 accounts' $4M would pull its rate from 6.23% to about 2.28%. Between them they would still earn about $91,000 a year more than in the pool on ice. (Rates read on 24 December 2026 at 17:15 UTC; they change.) The [landing page](https://back-to-earning.vercel.app/) works this out live from the pools' current state, with the same rate maths as Blend's contract.
 
 ## One move, step by step
 
