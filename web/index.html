@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>B2E: Back to Earning</title>
 <meta name="description" content="Your savings stopped earning. See it, and move them safely. A checker for Blend pools on Stellar, and a one-signature move that undoes itself if the result is worse than you set.">
-<link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0F0B1E">
 <meta property="og:title" content="B2E: Back to Earning">
 <meta property="og:description" content="Your savings stopped earning. See it, and move them safely.">
@@ -14,26 +14,30 @@
 <meta property="og:url" content="https://back-to-earning.vercel.app/">
 <meta name="twitter:card" content="summary_large_image">
 <script>
+  document.documentElement.classList.add("js");
   try { const t = localStorage.getItem("b2e-theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
 </script>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="/style.css">
 </head>
-<body>
+<body class="landing">
 <header class="top">
-  <a class="brand" href="#" aria-label="B2E home"><img src="mark.svg" alt="" width="34" height="34"><span>B2E</span></a>
+  <a class="brand" href="/" aria-label="B2E home"><img src="/mark.svg" alt="" width="34" height="34"><span>B2E</span></a>
   <nav>
-    <a href="#check">Check</a><a href="#watch">Pools</a><a href="#how">How it works</a><a href="#honest">Limits</a><a href="#proof">Proof</a>
+    <a href="#problem">The problem</a><a href="#replay">How it works</a><a href="#compare">Compare</a><a href="#proof">Proof</a><a href="#faq">FAQ</a>
+    <a class="navcta" href="/app/">Open the app</a>
     <button id="theme" type="button" aria-label="Switch light or dark"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
   </nav>
 </header>
 
 <main>
+<!-- 1. Hero: the live dial and the way in -->
 <section class="hero" id="check">
-  <p class="eyebrow">Blend pools on Stellar · read live</p>
+  <p class="eyebrow">For savings in Blend pools on Stellar</p>
   <h1>Your savings <span class="c">stopped earning.</span><br>See it, and move them <span class="w">safely.</span></h1>
+  <p class="lede">Blend pools can be put on ice. Savings left in one earn almost nothing until someone notices. B2E finds them, shows what they could earn, and moves them in one signature that undoes itself if the result is worse than you set.</p>
 
   <figure class="dialbox" aria-labelledby="dialcap">
-    <svg id="dial" class="dial" viewBox="0 0 560 270" role="img" aria-label="Rate now and rate after a move">
+    <svg id="dial" class="dial" viewBox="0 0 560 270" role="img" aria-label="Rate in the pool on ice and rate in the best active pool, read live">
       <defs><linearGradient id="dg" x1="0" x2="1"><stop offset="0" stop-color="var(--cold)"/><stop offset="1" stop-color="var(--warm)"/></linearGradient></defs>
       <path class="track" d="M40 250a240 240 0 0 1 480 0"/>
       <path id="dialfill" class="fill" d="M40 250a240 240 0 0 1 480 0" pathLength="100" stroke-dasharray="0 100"/>
@@ -47,100 +51,148 @@
     <figcaption id="dialcap" class="big">Reading Blend pools on mainnet…</figcaption>
   </figure>
 
-  <form id="form" class="ask" autocomplete="off">
+  <form id="go" class="ask" autocomplete="off" action="/app/">
     <label for="addr" class="sr">Stellar address</label>
-    <input id="addr" name="addr" placeholder="Paste a G… or C… address" spellcheck="false" required>
-    <select id="net" aria-label="Network">
-      <option value="mainnet">Mainnet</option>
-      <option value="testnet">Testnet</option>
-    </select>
-    <button type="submit">Check</button>
+    <input id="addr" name="a" placeholder="Paste a G… or C… address" spellcheck="false" required>
+    <input type="hidden" name="net" value="mainnet">
+    <button type="submit">Check it</button>
   </form>
-  <p class="chips">Try
-    <button type="button" class="chip" data-example="mainnet">a real account on ice</button>
-    <button type="button" class="chip" data-story="ok">the testnet story, no wallet</button>
+  <p class="chips">Or try
+    <a class="chip" href="/app/?net=mainnet&amp;a=GCIO5IMYLGWYBCASNSLKXSIMFXXEE2TC2BCAGWVSQFZLQ4DO2DONBW2I">a real account on ice</a>
+    <a class="chip" href="/app/?story=ok">the testnet story, no wallet</a>
   </p>
   <p class="ticks"><span>No wallet needed to check</span><span>Nothing stored</span><span>Moves are testnet only</span></p>
 </section>
 
-<section class="stats" aria-label="The problem in numbers">
-  <div class="stat"><b class="c" id="stuck">…</b><span>still in a Blend pool on ice, read now</span></div>
-  <div class="stat"><b>1,281</b><span>accounts held over $50 there on 23 Dec (<a href="https://github.com/phoenix-2203/back-to-earning/blob/main/docs/HOLDERS.md">how we counted</a>)</span></div>
-  <div class="stat"><b class="w">1 signature</b><span>to move, undone if it pays under your minimum</span></div>
-</section>
-
-<section id="out" class="out" aria-live="polite"></section>
-
-<section id="story" class="story" hidden>
-  <h2>The testnet story, with a throwaway key</h2>
-  <p class="soft">This page makes a new testnet account, funds it from friendbot, deposits 500 XLM into a testnet pool on ice (a demo pool made with Blend's own factory), then asks the guard to move it. The key lives only in this tab. Testnet XLM has no value; testnet rates are artificial.</p>
-  <div class="row">
-    <button type="button" data-story="ok">Run a move that should be accepted</button>
-    <button type="button" data-story="no" class="ghost">Run a move that should be refused</button>
+<!-- 2. The problem, with live data -->
+<section id="problem" class="problem reveal">
+  <p class="eyebrow">The problem, read live</p>
+  <h2>Money is still sitting in a pool on ice.</h2>
+  <div class="drain">
+    <div class="drainhead">
+      <div><b class="huge c" id="stuck" data-count>…</b><span>USDC still in the Blend v2 Fixed pool, read now</span></div>
+      <div class="right"><b class="huge" id="stuckrate">…</b><span>what it earns a year</span></div>
+    </div>
+    <div class="bar" aria-hidden="true"><div class="barfill" id="barfill"></div></div>
+    <p class="barcap"><span>23 Dec, 00:00 UTC: <b>$9.42M</b></span><span id="drained">…</span></p>
   </div>
-  <ol id="storylog" class="log"></ol>
-  <p class="soft">Have the Freighter wallet on testnet? Put 100 testnet XLM into the demo pool on ice, then check and move it with your own signature: <button type="button" class="chip" id="seed">Deposit 100 XLM with Freighter</button></p>
-  <ol id="seedlog" class="log"></ol>
+  <div class="facts">
+    <div class="fact"><b data-count="1281">1,281</b><span>accounts held more than $50 there on 23 Dec. Median: $250.</span></div>
+    <div class="fact"><b data-count="45">45</b><span>accounts were still <i>depositing</i> into it in the 7 days before.</span></div>
+    <div class="fact"><b class="w" id="bestrate">…</b><span>what the best active Blend pool pays now.</span></div>
+  </div>
+  <p class="soft small">The 23 Dec figures come from a full read of the pool; <a href="https://github.com/phoenix-2203/back-to-earning/blob/main/docs/HOLDERS.md">method and numbers</a>. "Accounts" are Stellar addresses, not people.</p>
 </section>
 
-<section id="watch" class="watch">
-  <h2>Pools B2E watches <small id="watchnet">mainnet, USDC</small></h2>
-  <p class="soft">Read live each time you open this page. A flag means: on ice or frozen, stopped paying, under 5% of the money free to withdraw, or the safety fund leaving.</p>
-  <div class="tablewrap"><table id="pools"><thead><tr><th>Pool</th><th>Status</th><th>Rate a year</th><th>Saved</th><th>Lent out</th><th>Free to withdraw</th><th>Safety fund</th><th>Flags</th></tr></thead><tbody><tr><td colspan="8">Reading the network…</td></tr></tbody></table></div>
+<!-- 3. Replay of the two real proof moves -->
+<section id="replay" class="replay reveal">
+  <p class="eyebrow">How it works</p>
+  <h2>One signature. Two possible endings.</h2>
+  <p class="soft">You set the lowest rate and the least free cash you accept. The guard contract withdraws, deposits and checks in one transaction. If a check fails, the whole thing is undone. Both endings below are real testnet transactions.</p>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" class="tab on" data-end="ok" aria-selected="true">Accepted</button>
+    <button type="button" role="tab" class="tab" data-end="no" aria-selected="false">Refused</button>
+    <button type="button" class="ghost replaybtn" id="replaybtn">↻ Replay</button>
+  </div>
+  <div class="flowwrap"><svg id="flow" class="flow" viewBox="0 0 900 310" role="img" aria-label="500 XLM moving from a pool on ice through the B2E guard to an active pool">
+    <path class="route" d="M140 262 H760"/>
+    <path class="drop" d="M140 186 V236 M450 206 V236 M760 186 V236"/>
+    <g class="node cold"><rect x="40" y="56" width="200" height="130" rx="22"/><text x="140" y="110" class="nt">Pool on ice</text><text x="140" y="142" class="nv" id="oldrate">0.00% a year</text></g>
+    <g class="node guard" id="guardnode"><rect x="300" y="36" width="300" height="170" rx="22"/><text x="450" y="72" class="nt">B2E guard</text>
+      <text x="326" y="114" class="ck" id="ck1">○ rate ≥ your minimum</text><text x="326" y="146" class="ck" id="ck2">○ free cash ≥ your minimum</text><text x="450" y="184" class="nv small" id="minline">minimum 173.69%</text></g>
+    <g class="node warm"><rect x="660" y="56" width="200" height="130" rx="22"/><text x="760" y="110" class="nt">Active pool</text><text x="760" y="142" class="nv" id="newrate">182.83% a year</text></g>
+    <g id="coin"><circle cx="140" cy="262" r="24" class="coin"/><text x="140" y="267" class="cointext">500</text></g>
+  </svg></div>
+  <p class="flowcap" id="flowcap">500 XLM in a testnet pool on ice. Minimum set to 95% of the rate shown: 173.69%. The active pool would pay 182.83%. <a href="https://stellar.expert/explorer/testnet/tx/0887c8135f1aa6422939c46b41597569c2d987627feb68162f0957e282453ee0" target="_blank" rel="noopener">See the transaction</a></p>
 </section>
 
-<section id="how" class="how">
-  <h2>How it works</h2>
-  <ol class="steps">
-    <li><b>Find.</b> B2E reads every Blend pool it knows about and your position in each: how much, whether it is collateral, whether you have a loan.</li>
-    <li><b>Compare.</b> It works out the rate of the best active pool <i>after</i> your own deposit lands, with the same integer maths as Blend's contract, and shows how much would still be free to withdraw.</li>
-    <li><b>Move with one signature.</b> You set the lowest rate and the least free cash you accept. The guard contract withdraws from the old pool and deposits into the new one in the same transaction, then checks both numbers. If either is worse, the whole transaction is undone and nothing moves.</li>
+<!-- 4. How to use -->
+<section id="use" class="use reveal">
+  <p class="eyebrow">How to use it</p>
+  <h2>Three steps, under a minute.</h2>
+  <ol class="usesteps">
+    <li><span class="n">01</span><b>Paste an address.</b><p>Any Stellar account or contract. No wallet, no sign-up.</p>
+      <div class="snip"><code>GCIO5I…BW2I</code><em class="pill">Check</em></div></li>
+    <li><span class="n">02</span><b>Read what it earns.</b><p>Rate now, rate after a move counting your own deposit, free cash, safety fund.</p>
+      <div class="snip"><span class="down">0.0006%</span> → <span class="w">6.52%</span><em>+495 USDC a year</em></div></li>
+    <li><span class="n">03</span><b>Set your minimums, sign once.</b><p>On testnet today. If the new pool pays less or has less free cash than you set, nothing moves.</p>
+      <div class="snip"><code>min 6.19%</code><code>free ≥ 7,601</code><em class="pill">Sign</em></div></li>
   </ol>
-  <p class="note"><b>Collateral or plain supply?</b> Blend's own app deposits savings as collateral, so most positions in the old pool are collateral. Both earn the same rate. Collateral can back a loan; plain supply cannot. B2E keeps a position as collateral unless you choose otherwise, and it does not touch accounts with an open loan.</p>
 </section>
 
-<section id="honest" class="honest">
-  <h2>Other ways to do this, and the limits</h2>
+<!-- 5. Who it's for -->
+<section id="who" class="who reveal">
+  <p class="eyebrow">Who it's for</p>
+  <h2>Anyone with money in a Blend pool.</h2>
+  <div class="cards4">
+    <div class="wc"><b>Savers in a pool on ice</b><p>A Blend pool was put on ice and your deposit stopped earning. See the gap, move in one signature.</p></div>
+    <div class="wc"><b>People who forgot a deposit</b><p>Paste an old address and find savings still sitting in a pool you stopped watching.</p></div>
+    <div class="wc"><b>Pool watchers</b><p>The pools view flags any pool that is on ice, stops paying, runs low on free cash or is losing its safety fund.</p></div>
+    <div class="wc"><b>Wallets and app builders</b><p>The checker is a small library (<code>app/b2e.js</code>) that reads positions and builds the move. Not built into any wallet yet.</p></div>
+  </div>
+</section>
+
+<!-- 6. Compare -->
+<section id="compare" class="compare reveal">
+  <p class="eyebrow">Other ways to do this</p>
+  <h2>How B2E compares.</h2>
   <div class="tablewrap"><table>
     <thead><tr><th>Approach</th><th>What it does</th><th>How B2E differs</th></tr></thead>
     <tbody>
-      <tr><td>Withdraw, then deposit by hand</td><td>The pool's own screens warn when a pool is on ice; you take the money out, then put it in elsewhere.</td><td>One signature instead of two steps, with a minimum rate and free cash you set. It also looks for old savings you may have forgotten.</td></tr>
-      <tr><td>Savings vaults</td><td>You hand your money to a vault that spreads and rebalances it across strategies.</td><td>Your savings stay in your own name in a Blend pool. The check is on the rate you get, not only on token amounts.</td></tr>
-      <tr><td>Loan movers</td><td>Move a loan from one pool to another, often with a flash loan.</td><td>Built for borrowers. B2E is for savers with no loan.</td></tr>
-      <tr><td>Moving to a different lending app</td><td>Leave Blend for another protocol or app with its own rates and rules.</td><td>B2E stays inside Blend's pools and moves only between pools from Blend's own factories.</td></tr>
+      <tr><td>Withdraw, then deposit by hand</td><td>The lending app warns that a pool is on ice; you take the money out and put it in elsewhere.</td><td>One signature instead of two steps, with a minimum rate and free cash you set. It also finds savings you may have forgotten.</td></tr>
+      <tr><td>Savings vaults</td><td>You hand your money to a vault that spreads and rebalances it.</td><td>Your savings stay in your own name in a Blend pool, and the check is on the rate you get.</td></tr>
+      <tr><td>Loan movers</td><td>Move a loan between pools, often with a flash loan.</td><td>Built for borrowers. B2E is for savers with no loan.</td></tr>
+      <tr><td>Moving to a different lending app</td><td>Leave Blend for another protocol.</td><td>B2E stays inside Blend and moves only between pools from Blend's own factories.</td></tr>
       <tr><td>Pool health dashboards</td><td>Grade pools and show their health.</td><td>They look; B2E looks, then moves only if your minimums hold.</td></tr>
     </tbody>
   </table></div>
-  <ul class="limits">
-    <li><b>The rate changes.</b> Every rate here is today's, read from the network now. It moves as people borrow and repay.</li>
-    <li><b>No pool is safe.</b> B2E flags risks it can see; it never calls a pool safe.</li>
-    <li><b>The guard contract is not audited.</b> It has tests against Blend's real contract code and real mainnet state, and it has run on testnet.</li>
-    <li><b>Mainnet moves are off.</b> The guard is deployed on testnet only. On mainnet, B2E checks and shows the two manual steps in Blend's app.</li>
-    <li><b>The testnet pool on ice is a demo.</b> Blend's testnet has no pool on ice, so we made one with Blend's own factory and put it on ice as its admin. Testnet rates are artificial (about 180% a year).</li>
+</section>
+
+<!-- 7. Proof -->
+<section id="proof" class="proof reveal">
+  <p class="eyebrow">Proof</p>
+  <h2>Check every claim yourself.</h2>
+  <div class="facts four">
+    <div class="fact"><b data-count="13">13</b><span>contract tests, one on real mainnet state</span></div>
+    <div class="fact"><b data-count="6">6</b><span>library tests, rate maths tied to the contract's</span></div>
+    <div class="fact"><b data-count="19">19</b><span>live checks in one command</span></div>
+    <div class="fact"><b data-count="3">3</b><span>real testnet moves through the guard</span></div>
+  </div>
+  <pre class="cmd"><code>git clone https://github.com/phoenix-2203/back-to-earning
+cd back-to-earning/app &amp;&amp; npm ci
+npm run verify -- --tests</code></pre>
+  <ul class="prooflinks">
+    <li><a href="https://stellar.expert/explorer/testnet/contract/CBKC4FYGNDCYH3AB5C7YJX3MXNL6BF5EFN25OX2CEGNZIJDEC4SXL5Z5">The guard contract on testnet</a>, byte-identical to the build in the repo</li>
+    <li><a href="https://stellar.expert/explorer/testnet/tx/ceef4ab01f775e88c93581160c823f0a39c0bbb2a0d3be941408427db00b0293">A move signed, then sent a minute later</a>: accepted</li>
+    <li><a href="https://github.com/phoenix-2203/back-to-earning/blob/main/contracts/guard/src/test_mainnet.rs">The move run on real mainnet state</a>: 7,601.40 USDC moved, collateral kept</li>
   </ul>
 </section>
 
-<section id="proof" class="proof">
-  <h2>Proof you can open</h2>
-  <div class="tablewrap"><table>
-    <thead><tr><th>Claim</th><th>Where to check</th></tr></thead>
-    <tbody>
-      <tr><td>The guard contract on testnet</td><td><a href="https://stellar.expert/explorer/testnet/contract/CBKC4FYGNDCYH3AB5C7YJX3MXNL6BF5EFN25OX2CEGNZIJDEC4SXL5Z5">CBKC4F…L5Z5</a></td></tr>
-      <tr><td>A move signed, then sent a minute later, accepted</td><td><a href="https://stellar.expert/explorer/testnet/tx/ceef4ab01f775e88c93581160c823f0a39c0bbb2a0d3be941408427db00b0293">ceef4a…0293</a></td></tr>
-      <tr><td>Savings in a pool on ice, moved: accepted</td><td><a href="https://stellar.expert/explorer/testnet/tx/0887c8135f1aa6422939c46b41597569c2d987627feb68162f0957e282453ee0">0887c8…0ee0</a></td></tr>
-      <tr><td>The same, asking for 1000% a year: refused, nothing moved</td><td><a href="https://stellar.expert/explorer/testnet/tx/8337346148de48d47fd7db40396502aacff376c0ffd02ddaaa8fd6e5432afddd">833734…dddd</a></td></tr>
-      <tr><td>Who still has savings in the old pool (23 Dec snapshot)</td><td><a href="https://github.com/phoenix-2203/back-to-earning/blob/main/docs/HOLDERS.md">HOLDERS.md</a></td></tr>
-      <tr><td>The same move tested against real mainnet state (7,601.40 USDC)</td><td><a href="https://github.com/phoenix-2203/back-to-earning/blob/main/contracts/guard/src/test_mainnet.rs">test_mainnet.rs</a></td></tr>
-      <tr><td>Every claim above, re-checked in one command</td><td><code>npm run verify</code> in <code>app/</code> (19 checks with <code>-- --tests</code>)</td></tr>
-    </tbody>
-  </table></div>
+<!-- 8. FAQ -->
+<section id="faq" class="faq reveal">
+  <p class="eyebrow">Questions</p>
+  <h2>Straight answers.</h2>
+  <details><summary>Does B2E ever hold my money?</summary><p>No. The withdrawal goes straight to your account and the deposit comes from it, all in one transaction you sign. The guard contract has no admin, no fee and no upgrade function.</p></details>
+  <details><summary>Is it safe?</summary><p>No pool is safe, and B2E never says one is. The guard contract is not audited. It is tested against Blend's real contract code and real mainnet state, and it has run on testnet. That is why mainnet moves are off.</p></details>
+  <details><summary>What if the rate changes between signing and sending?</summary><p>That is what the minimum is for. The guard reads the new pool's rate and free cash after your deposit lands. If either is below what you set, the whole transaction is undone and nothing leaves the old pool.</p></details>
+  <details><summary>I have savings on mainnet. What can I do today?</summary><p>Check your address: B2E shows what it earns and links the two manual steps in Blend's app, withdraw then deposit. That route has no minimum-rate check, so look at the rate before you confirm.</p></details>
+  <details><summary>Why are my savings "collateral"?</summary><p>Blend's own app deposits savings as collateral. It earns the same rate as plain supply and can back a loan. B2E keeps it as collateral unless you choose otherwise, and leaves accounts with an open loan alone.</p></details>
+  <details><summary>Why does testnet pay about 180%?</summary><p>Testnet rates are artificial. Blend's testnet has no pool on ice, so we made one with Blend's own factory and put it on ice as its admin, to show the same situation as mainnet.</p></details>
+  <details><summary>What does it cost?</summary><p>B2E charges nothing. You pay the Stellar network fee: the testnet moves above cost 0.05 to 0.09 XLM, because one transaction touches two pools. Fees on mainnet depend on how busy the network is.</p></details>
+</section>
+
+<!-- 9. Closing call to action -->
+<section class="closer reveal">
+  <h2>Is some of it yours?</h2>
+  <p class="soft">Paste an address. It takes a few seconds and needs no wallet.</p>
+  <div class="row center"><a class="btn" href="/app/">Check an address</a><a class="btn ghost" href="/app/?story=ok">Run the testnet story</a></div>
 </section>
 </main>
 
 <footer>
-  <p>B2E: Back to Earning, by ph0enix, for Stellar Hacks: Full Orbit. MIT licence. Data comes straight from Stellar RPC; nothing is stored. Not financial advice.</p>
-  <p><a href="https://github.com/phoenix-2203/back-to-earning">Code on GitHub</a> · <a href="https://back-to-earning.vercel.app/">back-to-earning.vercel.app</a></p>
+  <p>B2E: Back to Earning, by ph0enix, for Stellar Hacks: Full Orbit. MIT licence. Data comes straight from Stellar RPC; nothing is stored. Rates change. Not financial advice.</p>
+  <p><a href="https://github.com/phoenix-2203/back-to-earning">Code on GitHub</a> · <a href="/app/">The app</a></p>
 </footer>
-<script type="module" src="app.bundle.js"></script>
+<script type="module" src="/landing.bundle.js"></script>
 </body>
 </html>

@@ -11,12 +11,12 @@ That is a real mainnet account, read live on 23 December 2026. Its 7,601.40 USDC
 
 B2E finds savings like these, shows the rate now, the rate after a move and the risks, and moves them in **one signature**. If the new pool would pay less than the lowest rate you set, or keep less cash free to withdraw than you asked for, the whole transaction is undone and nothing leaves the old pool.
 
-**Try it in a minute:** open **[back-to-earning.vercel.app](https://back-to-earning.vercel.app/)** and press *a real mainnet account*. No wallet is needed to check, and the testnet story runs with a throwaway key. To run it yourself: `cd app && npm ci && npm run web`, then open http://localhost:8080.
+**Try it in a minute:** open **[back-to-earning.vercel.app](https://back-to-earning.vercel.app/)** and press *a real account on ice*, or go straight to [the app](https://back-to-earning.vercel.app/app/). No wallet is needed to check, and [the testnet story](https://back-to-earning.vercel.app/app/?story=ok) runs with a throwaway key. To run it yourself: `cd app && npm ci && npm run web`, then open http://localhost:8080.
 
 | | |
 | --- | --- |
 | Built for | Stellar Hacks: Full Orbit (December 2026) |
-| Live page | [back-to-earning.vercel.app](https://back-to-earning.vercel.app/) |
+| Live page | [back-to-earning.vercel.app](https://back-to-earning.vercel.app/) (landing) and [/app](https://back-to-earning.vercel.app/app/) (the checker) |
 | Check | Any address, mainnet or testnet, no wallet |
 | Move | Testnet only, through the guard contract [`CBKC4F…L5Z5`](https://stellar.expert/explorer/testnet/contract/CBKC4FYGNDCYH3AB5C7YJX3MXNL6BF5EFN25OX2CEGNZIJDEC4SXL5Z5) |
 | Proof | `npm run verify` re-checks the claims below from live sources: 19 checks with `-- --tests` |
@@ -125,7 +125,7 @@ Needs Node 22.12 or newer (the Stellar SDK requires it).
 ```bash
 cd app
 npm ci
-npm run web                     # the page on http://localhost:8080
+npm run web                     # landing on http://localhost:8080, the app on /app/
 node cli.js check               # the example mainnet account; or: node cli.js check G...
 node cli.js watch               # every watched pool and its flags
 node cli.js demo --testnet      # a throwaway testnet key: savings in a pool on ice, one move accepted, one refused
@@ -154,7 +154,7 @@ On the page, **Testnet (check and move)** with the Freighter wallet set to Testn
 | Soroban auth | One signature covering the guard and both pools | `test_move.rs`: `one_signature_survives_a_day_between_signing_and_sending` |
 | Ledger snapshots | Running the move on real mainnet state in a test | [`test_mainnet.rs`](contracts/guard/src/test_mainnet.rs) |
 | Stellar RPC, Horizon, friendbot | Reading, sending, checking history, funding test accounts | `app/b2e.js`, `app/verify.js` |
-| Freighter | Signing a testnet move on the page | [`app/page.js`](app/page.js) |
+| Freighter | Signing a testnet move in the app | [`app/page.js`](app/page.js) |
 
 ## Layout
 
@@ -162,9 +162,11 @@ On the page, **Testnet (check and move)** with the Freighter wallet set to Testn
 contracts/guard/   the Soroban guard contract and its tests
 app/b2e.js         the library: read pools, positions, rates, risks; build moves
 app/cli.js         command line: check, watch, demo
-app/page.js        the web page's code, bundled into web/app.bundle.js
+app/page.js        the app page's code (web/app/), bundled into web/app.bundle.js
+app/landing.js     the landing page's code (web/), bundled into web/landing.bundle.js
+app/dial.js        the live rate dial both pages share
 app/verify.js      one command to re-check the claims
-web/               the static page
+web/               the static site: landing page, app/ page, fonts
 docs/              the holder snapshot and screenshots
 ```
 

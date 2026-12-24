@@ -12,7 +12,7 @@
     "watch": "node cli.js watch",
     "test": "node --test test/*.test.js",
     "verify": "node verify.js",
-    "build:web": "esbuild page.js --bundle --format=esm --minify --target=es2022 --outfile=../web/app.bundle.js --legal-comments=linked",
+    "build:web": "esbuild page.js --bundle --format=esm --minify --target=es2022 --legal-comments=linked --outfile=../web/app.bundle.js && esbuild landing.js --bundle --format=esm --minify --target=es2022 --legal-comments=linked --outfile=../web/landing.bundle.js",
     "web": "npm run build:web && node serve.js"
   },
   "engines": {

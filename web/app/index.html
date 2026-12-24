@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check an address · B2E: Back to Earning</title>
+<meta name="description" content="Your savings stopped earning. See it, and move them safely. A checker for Blend pools on Stellar, and a one-signature move that undoes itself if the result is worse than you set.">
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0F0B1E">
+<meta property="og:title" content="B2E: Back to Earning">
+<meta property="og:description" content="Your savings stopped earning. See it, and move them safely.">
+<meta property="og:image" content="https://back-to-earning.vercel.app/cover.png">
+<meta property="og:url" content="https://back-to-earning.vercel.app/app/">
+<meta name="twitter:card" content="summary_large_image">
+<script>
+  try { const t = localStorage.getItem("b2e-theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+</script>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/" aria-label="B2E home"><img src="/mark.svg" alt="" width="34" height="34"><span>B2E</span></a>
+  <nav>
+    <a href="/">Home</a><a href="#check">Check</a><a href="#watch">Pools</a><a href="#limits">Limits</a><a href="https://github.com/phoenix-2203/back-to-earning">Code</a>
+    <button id="theme" type="button" aria-label="Switch light or dark"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+  </nav>
+</header>
+
+<main>
+<section class="hero" id="check">
+  <p class="eyebrow">Blend pools on Stellar · read live</p>
+  <h1>Check any address. <span class="c">See what it earns.</span><br>Move it <span class="w">safely.</span></h1>
+
+  <figure class="dialbox" aria-labelledby="dialcap">
+    <svg id="dial" class="dial" viewBox="0 0 560 270" role="img" aria-label="Rate now and rate after a move">
+      <defs><linearGradient id="dg" x1="0" x2="1"><stop offset="0" stop-color="var(--cold)"/><stop offset="1" stop-color="var(--warm)"/></linearGradient></defs>
+      <path class="track" d="M40 250a240 240 0 0 1 480 0"/>
+      <path id="dialfill" class="fill" d="M40 250a240 240 0 0 1 480 0" pathLength="100" stroke-dasharray="0 100"/>
+      <g id="ticks"></g>
+      <circle id="coldmark" r="9" cx="40" cy="250"/>
+      <line id="needle" class="needle" x1="280" y1="250" x2="100" y2="250"/>
+      <circle class="hub" cx="280" cy="250" r="12"/>
+      <text id="dialnum" class="dialnum" x="280" y="200" text-anchor="middle">…</text>
+    </svg>
+    <div class="read"><span class="c" id="readnow">now …</span><span class="w" id="readafter">after the move …</span></div>
+    <figcaption id="dialcap" class="big">Reading Blend pools on mainnet…</figcaption>
+  </figure>
+
+  <form id="form" class="ask" autocomplete="off">
+    <label for="addr" class="sr">Stellar address</label>
+    <input id="addr" name="addr" placeholder="Paste a G… or C… address" spellcheck="false" required>
+    <select id="net" aria-label="Network">
+      <option value="mainnet">Mainnet</option>
+      <option value="testnet">Testnet</option>
+    </select>
+    <button type="submit">Check</button>
+  </form>
+  <p class="chips">Try
+    <button type="button" class="chip" data-example="mainnet">a real account on ice</button>
+    <button type="button" class="chip" data-story="ok">the testnet story, no wallet</button>
+  </p>
+  <p class="ticks"><span>No wallet needed to check</span><span>Nothing stored</span><span>Moves are testnet only</span></p>
+</section>
+
+<section id="out" class="out" aria-live="polite"></section>
+
+<section id="story" class="story" hidden>
+  <h2>The testnet story, with a throwaway key</h2>
+  <p class="soft">This page makes a new testnet account, funds it from friendbot, deposits 500 XLM into a testnet pool on ice (a demo pool made with Blend's own factory), then asks the guard to move it. The key lives only in this tab. Testnet XLM has no value; testnet rates are artificial.</p>
+  <div class="row">
+    <button type="button" data-story="ok">Run a move that should be accepted</button>
+    <button type="button" data-story="no" class="ghost">Run a move that should be refused</button>
+  </div>
+  <ol id="storylog" class="log"></ol>
+  <p class="soft">Have the Freighter wallet on testnet? Put 100 testnet XLM into the demo pool on ice, then check and move it with your own signature: <button type="button" class="chip" id="seed">Deposit 100 XLM with Freighter</button></p>
+  <ol id="seedlog" class="log"></ol>
+</section>
+
+<section id="watch" class="watch">
+  <h2>Pools B2E watches <small id="watchnet">mainnet, USDC</small></h2>
+  <p class="soft">Read live each time you open this page. A flag means: on ice or frozen, stopped paying, under 5% of the money free to withdraw, or the safety fund leaving.</p>
+  <div class="tablewrap"><table id="pools"><thead><tr><th>Pool</th><th>Status</th><th>Rate a year</th><th>Saved</th><th>Lent out</th><th>Free to withdraw</th><th>Safety fund</th><th>Flags</th></tr></thead><tbody><tr><td colspan="8">Reading the network…</td></tr></tbody></table></div>
+</section>
+
+<section id="limits" class="limits-box">
+  <h2>Before you move</h2>
+  <ul class="limits">
+    <li><b>The rate changes.</b> Every rate here is today's, read from the network now.</li>
+    <li><b>No pool is safe.</b> B2E flags risks it can see; it never calls a pool safe.</li>
+    <li><b>The guard contract is not audited.</b> Moves run on testnet only; on mainnet B2E links the two manual steps in Blend's app.</li>
+    <li><b>The testnet pool on ice is a demo</b> made with Blend's own factory. Testnet rates are artificial.</li>
+  </ul>
+  <p class="soft">How it works, the proof and the FAQ are on the <a href="/">home page</a>.</p>
+</section>
+</main>
+
+<footer>
+  <p>B2E: Back to Earning, by ph0enix, for Stellar Hacks: Full Orbit. MIT licence. Data comes straight from Stellar RPC; nothing is stored. Not financial advice.</p>
+  <p><a href="https://github.com/phoenix-2203/back-to-earning">Code on GitHub</a> · <a href="https://back-to-earning.vercel.app/app/">back-to-earning.vercel.app</a></p>
+</footer>
+<script type="module" src="/app.bundle.js"></script>
+</body>
+</html>
