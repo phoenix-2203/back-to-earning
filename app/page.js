@@ -218,12 +218,11 @@ async function loadPools(net) {
         <td class="num">${r ? r.lent + "%" : "–"}</td><td class="num">${r ? money(r.free, net) : "–"}</td>
         <td class="num">${fund}</td><td class="flag">${p.flags.map(esc).join("; ")}</td></tr>`;
     }).join("");
-    if (net === "mainnet") {
-      const iced = rows.filter((p) => p.status >= 2 && p.reserve).sort((x, y) => (y.reserve.supplied > x.reserve.supplied ? 1 : -1))[0];
-      const best = rows.filter((p) => p.status <= 1 && p.reserve).sort((x, y) => (y.reserve.rate > x.reserve.rate ? 1 : -1))[0];
-      if (iced && best) {
-        if (!heroSet) setDial(iced.reserve.rate, best.reserve.rate, `${esc(iced.name)}, ${esc(iced.statusName)} · the best active pool pays <span class="w">${rate(best.reserve.rate)}</span>`);
-      }
+    const iced = rows.filter((p) => p.status >= 2 && p.reserve).sort((x, y) => (y.reserve.supplied > x.reserve.supplied ? 1 : -1))[0];
+    const best = rows.filter((p) => p.status <= 1 && p.reserve).sort((x, y) => (y.reserve.rate > x.reserve.rate ? 1 : -1))[0];
+    if (iced && best && !heroSet) {
+      const state = iced.name.includes(iced.statusName) ? "" : `, ${esc(iced.statusName)}`; // the demo pool's name already says it
+      setDial(iced.reserve.rate, best.reserve.rate, `${esc(iced.name)}${state} · the best active pool pays <span class="w">${rate(best.reserve.rate)}</span>`);
     }
   } catch (e) {
     body.innerHTML = `<tr><td colspan="8">Could not read the network: ${esc(e.message ?? e)}</td></tr>`;

@@ -56,9 +56,8 @@ section { padding: 44px 0; }
 #ticks text { fill: var(--soft); font: 500 13px var(--mono); }
 #coldmark, .needle { transform-box: view-box; transform-origin: 280px 250px; }
 #coldmark { fill: var(--cold); stroke: var(--bg); stroke-width: 3; }
-.needle { stroke: var(--text); stroke-width: 6; stroke-linecap: round; }
-.hub { fill: var(--text); }
-.dialnum { font: 600 44px var(--display); fill: var(--warm); paint-order: stroke; stroke: var(--bg); stroke-width: 12px; stroke-linejoin: round; }
+.needle { stroke: var(--text); stroke-width: 8; stroke-linecap: round; }
+.dialnum { font: 600 48px var(--display); fill: var(--warm); }
 .read { display: flex; justify-content: space-between; font: 500 14px var(--mono); margin-top: 6px; gap: 12px; }
 .big { font: 600 clamp(16px, 2.4vw, 21px)/1.4 var(--display); margin-top: 10px; }
 

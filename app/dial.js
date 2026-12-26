@@ -49,7 +49,7 @@ function sparks() {
       d.setAttribute("opacity", (Math.sin(k * Math.PI) * 0.9).toFixed(2));
     });
     const tip = $("#tip");
-    if (tip) { const [x, y] = at(span, 180); tip.setAttribute("cx", x.toFixed(1)); tip.setAttribute("cy", y.toFixed(1)); tip.setAttribute("r", (10 + 4 * Math.sin(t / 400)).toFixed(1)); }
+    if (tip) { const [x, y] = at(span, 211); tip.setAttribute("cx", x.toFixed(1)); tip.setAttribute("cy", y.toFixed(1)); tip.setAttribute("r", (10 + 4 * Math.sin(t / 400)).toFixed(1)); }
     state.raf = requestAnimationFrame(tick);
   };
   state.raf = requestAnimationFrame(tick);
