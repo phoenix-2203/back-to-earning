@@ -1,7 +1,7 @@
 // The web page (../web). Same library as the command line; bundled into ../web/app.bundle.js by `npm run build:web`.
 import { StrKey } from "@stellar/stellar-sdk";
-import * as freighter from "@stellar/freighter-api";
-import { NETWORKS, check, watch, pickExample, buildMove, buildDeposit, sendSigned, testnetStory, explainError, pct, units } from "./b2e.js";
+import * as varial from "@stellar/varial-sdk"; // the Varial wallet, called Freighter until October 2026
+import { NETWORKS, check, watch, pickExample, buildMove, buildDeposit, fundTestnet, sendSigned, testnetStory, explainError, pct, units } from "./b2e.js";
 import { setDial, themeToggle } from "./dial.js";
 
 const $ = (s) => document.querySelector(s);
@@ -67,23 +67,23 @@ function page(net, address, p, i) {
            <ol class="manual"><li><a href="https://mainnet.blend.capital/withdraw?poolId=${p.pool.id}&assetId=${NETWORKS[net].usdc}" target="_blank" rel="noopener">Withdraw ${money(p.amount, net)} from ${esc(p.pool.name)}</a></li>
            <li><a href="https://mainnet.blend.capital/supply?poolId=${m.to.id}&assetId=${NETWORKS[net].usdc}" target="_blank" rel="noopener">Deposit it into ${esc(m.to.name)}</a>, then check the rate it shows before you confirm.</li></ol>
            <p class="where" style="margin:0">To try the one-signature move, switch the network to testnet.</p>`
-        : `<div class="row" style="margin:0"><button type="button" id="mv${i}">Connect Freighter and move</button></div><div id="res${i}"></div>`}
+        : `<div class="row" style="margin:0"><button type="button" id="mv${i}">Connect Varial and move</button></div><div id="res${i}"></div>`}
     </div>`;
   return `<article class="card ${p.stopped ? "cold" : ""}">${stamp}<h3>${money(p.amount, net)}</h3><p class="where">in ${esc(p.pool.name)}, ${esc(p.pool.status)}</p>
     <dl class="lines">${lines.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${moveBox}</article>`;
 }
 
 async function wallet(net, address) {
-  if (!(await freighter.isConnected()).isConnected) throw new Error("Freighter is not installed in this browser. Use the testnet story above to try it with no wallet.");
-  const acc = await freighter.requestAccess();
+  if (!(await varial.isConnected()).isConnected) throw new Error("The Varial wallet (formerly Freighter) was not found in this browser. The testnet story does the same move with no wallet.");
+  const acc = await varial.requestAccess();
   if (acc.error) throw new Error(String(acc.error.message ?? acc.error));
-  const netd = await freighter.getNetworkDetails();
-  if (netd.networkPassphrase !== NETWORKS[net].passphrase) throw new Error("Switch Freighter to Testnet first.");
-  if (address && acc.address !== address) throw new Error(`Freighter is on ${short(acc.address)}, but you checked ${short(address)}. Choose the same account.`);
+  const netd = await varial.getNetworkDetails();
+  if (netd.networkPassphrase !== NETWORKS[net].passphrase) throw new Error("Switch Varial to Testnet first.");
+  if (address && acc.address !== address) throw new Error(`Varial is on ${short(acc.address)}, but you checked ${short(address)}. Choose the same account.`);
   return acc.address;
 }
 async function sign(net, xdr, address) {
-  const s = await freighter.signTransaction(xdr, { networkPassphrase: NETWORKS[net].passphrase, address });
+  const s = await varial.signTransaction(xdr, { networkPassphrase: NETWORKS[net].passphrase, address });
   if (s.error) throw new Error(String(s.error.message ?? s.error));
   return s.signedTxXdr;
 }
@@ -92,29 +92,36 @@ function wireMove(net, address, p, i) {
   const btn = $(`#mv${i}`);
   if (!btn) return;
   const res = $(`#res${i}`);
-  btn.addEventListener("click", async () => {
+  const say = (cls, html) => (res.innerHTML = `<p class="result ${cls}">${html}</p>`);
+  const go = async (sendAnyway) => {
     btn.disabled = true;
-    const say = (cls, html) => (res.innerHTML = `<p class="result ${cls}">${html}</p>`);
     try {
       const who = await wallet(net, address);
-      const minRate = BigInt(Math.round(Number($(`#minr${i}`).value) * 1e5));
-      const minFree = BigInt(Math.round(Number($(`#minf${i}`).value) * 1e7));
+      const lowest = Number($(`#minr${i}`).value), least = Number($(`#minf${i}`).value);
+      if (!(lowest >= 0 && lowest <= 1000 && least >= 0)) throw new Error("Set a lowest rate from 0 to 1000 and a free cash amount of 0 or more.");
       say("", "Building the move and checking it against the network…");
-      const o = { address: who, oldPool: p.pool.id, newPool: p.move.to.id, amount: p.amount, fromCollateral: p.collateral, toCollateral: p.collateral, minRate, minFree };
-      let b = await buildMove(net, o);
-      if (b.refused) {
-        say("no", `${esc(explainError(b.error))}<br>Nothing was sent. <button type="button" class="ghost" id="any${i}">Send it anyway, to see the network refuse it</button>`);
-        await new Promise((ok) => $(`#any${i}`).addEventListener("click", ok, { once: true }));
-        b = await buildMove(net, { ...o, sendAnyway: true });
+      const b = await buildMove(net, {
+        address: who, oldPool: p.pool.id, newPool: p.move.to.id, amount: p.amount, fromCollateral: p.collateral, toCollateral: p.collateral,
+        minRate: BigInt(Math.round(lowest * 1e5)), minFree: BigInt(Math.round(least * 1e7)), sendAnyway,
+      });
+      if (b.refused && !sendAnyway) {
+        // nothing was sent; the saver can change the minimums and press the move button again
+        say("no", `${esc(explainError(b.error))}<br>Nothing was sent. Change your minimums and try again, or <button type="button" class="chip" id="any${i}">send it anyway, to see the network refuse it</button>`);
+        $(`#any${i}`).addEventListener("click", () => go(true), { once: true });
+        return;
       }
-      say("", "Waiting for your signature in Freighter…");
+      say("", "Waiting for your signature in Varial…");
       const r = await sendSigned(net, await sign(net, b.xdr, who));
-      if (r.status === "SUCCESS") say("ok", `Moved. ${txLink(net, r.hash)}. Checking again…`), setTimeout(() => runCheck(net, address), 1500);
-      else say("no", `Refused by the guard, nothing moved: ${txLink(net, r.hash)}`);
+      if (r.status === "SUCCESS") {
+        say("ok", `Moved. ${txLink(net, r.hash)}. Checking again…`);
+        setTimeout(() => runCheck(net, address), 1500);
+      } else if (r.status === "FAILED") say("no", `The network undid the whole transaction, so nothing moved: ${txLink(net, r.hash)}`);
+      else say("", `Not confirmed yet. Look at ${txLink(net, r.hash)} before you try again.`);
     } catch (e) {
       say("no", esc(e.message ?? e));
     } finally { btn.disabled = false; }
-  });
+  };
+  btn.addEventListener("click", () => go(false));
 }
 
 $("#form").addEventListener("submit", (e) => {
@@ -167,6 +174,7 @@ $("#seed").addEventListener("click", async () => {
   try {
     const who = await wallet(net, null);
     const old = NETWORKS[net].pools.find((p) => p.demoOld).id;
+    await fundTestnet(who); // free testnet XLM for a new account; does nothing if it already exists
     say(`Depositing 100 XLM as collateral from ${short(who)}…`);
     const r = await sendSigned(net, await sign(net, await buildDeposit(net, { address: who, pool: old, amount: 100n * 10_000_000n }), who));
     say(`${r.status === "SUCCESS" ? "Done" : r.status}: ${txLink(net, r.hash)}`);
@@ -200,7 +208,10 @@ async function loadPools(net) {
     body.innerHTML = `<tr><td colspan="8">Could not read the network: ${esc(e.message ?? e)}</td></tr>`;
   }
 }
-$("#net").addEventListener("change", () => loadPools($("#net").value));
+$("#net").addEventListener("change", () => {
+  if ($("#net").value === "testnet") story.hidden = false;
+  loadPools($("#net").value);
+});
 
 // ---- start: a shared link opens straight on its check ----
 const q = new URLSearchParams(location.search);
