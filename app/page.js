@@ -222,7 +222,7 @@ async function loadPools(net) {
     const best = rows.filter((p) => p.status <= 1 && p.reserve).sort((x, y) => (y.reserve.rate > x.reserve.rate ? 1 : -1))[0];
     if (iced && best && !heroSet) {
       const state = iced.name.includes(iced.statusName) ? "" : `, ${esc(iced.statusName)}`; // the demo pool's name already says it
-      setDial(iced.reserve.rate, best.reserve.rate, `${esc(iced.name)}${state} · the best active pool pays <span class="w">${rate(best.reserve.rate)}</span>`);
+      setDial(iced.reserve.rate, best.reserve.rate, `${esc(iced.name)}${state}. The best active pool pays <span class="w">${rate(best.reserve.rate)}</span>`);
     }
   } catch (e) {
     body.innerHTML = `<tr><td colspan="8">Could not read the network: ${esc(e.message ?? e)}</td></tr>`;

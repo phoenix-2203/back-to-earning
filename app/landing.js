@@ -77,7 +77,7 @@ let live = null;
     const all = BigInt(OVER50) * 10_000_000n;
     const rateAll = supplyRate(best.reserve.cfg, afterDeposit(best.reserve.data, all), best.bstopRate);
     live = { usd: units(iced.reserve.supplied), rate: iced.reserve.rate, best: best.reserve.rate, rateAll, bestName: best.name };
-    setDial(iced.reserve.rate, best.reserve.rate, `${iced.name}, ${iced.statusName}, pays <span class="c">${rate(iced.reserve.rate, 4)}</span> · the best active pool pays <span class="w">${rate(best.reserve.rate)}</span>`);
+    setDial(iced.reserve.rate, best.reserve.rate, `${iced.name}, ${iced.statusName}, pays <span class="c">${rate(iced.reserve.rate, 4)}</span>. The best active pool pays <span class="w">${rate(best.reserve.rate)}</span>`);
     // the "how to use" preview: the example account's 7,601.40 USDC at the rates read just now
     const eg = 76_014_000_000n, egRate = supplyRate(best.reserve.cfg, afterDeposit(best.reserve.data, eg), best.bstopRate);
     $("#useold").textContent = rate(iced.reserve.rate, 4);
