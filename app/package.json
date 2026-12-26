@@ -4,6 +4,13 @@
   "description": "B2E (Back to Earning): find Blend savings that stopped earning and move them safely",
   "type": "module",
   "license": "MIT",
+  "exports": "./index.js",
+  "files": [
+    "index.js",
+    "b2e.js",
+    "cli.js",
+    "examples"
+  ],
   "bin": {
     "b2e": "cli.js"
   },

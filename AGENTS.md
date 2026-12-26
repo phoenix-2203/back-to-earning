@@ -6,6 +6,7 @@ B2E checks Blend pool positions on Stellar and moves savings between Blend pools
 
 - `contracts/guard/`: Soroban contract `b2e-guard` (Rust, soroban-sdk 25.0.1, blend-contract-sdk 2.25.0). Entry point `move_funds` in `src/lib.rs`; tests in `src/test_*.rs`; real mainnet ledger entries in `mainnet_snapshot.json`.
 - `app/b2e.js`: shared library (ES module). Reads pools, positions, rates and the backstop over Stellar RPC; builds unsigned move transactions.
+- `app/index.js`: the public functions other projects import as `b2e`, documented in `INTEGRATE.md`; `app/examples/savings-alert.js` uses only these. A test fails if an export is missing from the guide.
 - `app/cli.js`: `check`, `watch`, `demo --testnet`.
 - `app/page.js` (the app at `web/app/`) and `app/landing.js` (the landing page at `web/`), sharing `app/dial.js`; bundled by esbuild into `web/app.bundle.js` and `web/landing.bundle.js` (committed, so `web/` works as a static site).
 - `app/verify.js`: read-only live checks of the README's claims.
@@ -15,7 +16,7 @@ B2E checks Blend pool positions on Stellar and moves savings between Blend pools
 
 ```bash
 cd app && npm ci
-npm test                      # 6 library tests, offline
+npm test                      # 10 library tests, offline
 npm run verify                # live checks: mainnet RPC, testnet RPC, Horizon; no keys
 npm run verify -- --tests     # also library tests, contract tests and a wasm rebuild compared with the deployed hash
 npm run build:web             # rebuild both bundles after editing app/page.js, landing.js, dial.js or b2e.js
