@@ -185,8 +185,8 @@
   <div class="facts four">
     <div class="fact"><b data-count="13">13</b><span>contract tests, one on real mainnet state</span></div>
     <div class="fact"><b data-count="6">6</b><span>library tests, rate maths tied to the contract's</span></div>
-    <div class="fact"><b data-count="19">19</b><span>live checks in one command</span></div>
-    <div class="fact"><b data-count="3">3</b><span>real testnet moves through the guard</span></div>
+    <div class="fact"><b data-count="20">20</b><span>live checks in one command</span></div>
+    <div class="fact"><b data-count="4">4</b><span>real testnet transactions through the guard, one refused</span></div>
   </div>
   <pre class="cmd"><code>git clone https://github.com/phoenix-2203/back-to-earning
 cd back-to-earning/app &amp;&amp; npm ci
@@ -194,6 +194,7 @@ npm run verify -- --tests</code></pre>
   <ul class="prooflinks">
     <li><a href="https://stellar.expert/explorer/testnet/contract/CBKC4FYGNDCYH3AB5C7YJX3MXNL6BF5EFN25OX2CEGNZIJDEC4SXL5Z5">The guard contract on testnet</a>, byte-identical to the build in the repo</li>
     <li><a href="https://stellar.expert/explorer/testnet/tx/ceef4ab01f775e88c93581160c823f0a39c0bbb2a0d3be941408427db00b0293">A move signed, then sent a minute later</a>: accepted</li>
+    <li><a href="https://stellar.expert/explorer/testnet/tx/0fd82fdf0ca371b587712c487b1d2a32ded91a85852d51fe4bceae52fe792cd1">A move signed by hand in the Varial wallet</a>, in the live app: accepted</li>
     <li><a href="https://github.com/phoenix-2203/back-to-earning/blob/main/contracts/guard/src/test_mainnet.rs">The move run on real mainnet state</a>: 7,601.40 USDC moved, collateral kept</li>
   </ul>
 </section>

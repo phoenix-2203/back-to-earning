@@ -18,6 +18,7 @@ export const CLAIMS = {
   proofs: [
     { hash: "ceef4ab01f775e88c93581160c823f0a39c0bbb2a0d3be941408427db00b0293", expect: true, what: "a move signed, then sent 60 s later, accepted" },
     { hash: "0887c8135f1aa6422939c46b41597569c2d987627feb68162f0957e282453ee0", expect: true, what: "a move out of the demo pool on ice, with a 95%-of-shown-rate minimum, accepted" },
+    { hash: "0fd82fdf0ca371b587712c487b1d2a32ded91a85852d51fe4bceae52fe792cd1", expect: true, what: "a move signed by hand in the Varial wallet, in the live app, accepted" },
     { hash: "8337346148de48d47fd7db40396502aacff376c0ffd02ddaaa8fd6e5432afddd", expect: false, what: "a move out of the demo pool on ice asking for 1000% a year, refused" },
   ],
 };

@@ -21,7 +21,7 @@ B2E finds savings like these, shows the rate now, the rate after a move and the 
 | Live page | [back-to-earning.vercel.app](https://back-to-earning.vercel.app/) (landing) and [/app](https://back-to-earning.vercel.app/app/) (the checker) |
 | Check | Any address, mainnet or testnet, no wallet |
 | Move | Testnet only, through the guard contract [`CBKC4F…L5Z5`](https://stellar.expert/explorer/testnet/contract/CBKC4FYGNDCYH3AB5C7YJX3MXNL6BF5EFN25OX2CEGNZIJDEC4SXL5Z5) |
-| Proof | `npm run verify` re-checks the claims below from live sources: 19 checks with `-- --tests` |
+| Proof | `npm run verify` re-checks the claims below from live sources: 20 checks with `-- --tests` |
 | Tests | 13 contract tests (one on real mainnet state), 6 library tests |
 | Builder | ph0enix ([phoenix-2203](https://github.com/phoenix-2203)) |
 
@@ -103,7 +103,8 @@ The safety fund is shown in dollars from Blend's backstop, or as *unknown* when 
 | The guard on testnet is the build in this repo | [`CBKC4F…L5Z5`](https://stellar.expert/explorer/testnet/contract/CBKC4FYGNDCYH3AB5C7YJX3MXNL6BF5EFN25OX2CEGNZIJDEC4SXL5Z5); `npm run verify -- --tests` rebuilds it and compares the bytes (sha256 `ce37afac…fc5e`) |
 | A move signed, then sent 60 seconds later, was accepted | [`ceef4a…0293`](https://stellar.expert/explorer/testnet/tx/ceef4ab01f775e88c93581160c823f0a39c0bbb2a0d3be941408427db00b0293) |
 | Savings in a pool on ice, moved with a minimum of 95% of the shown rate: accepted | [`0887c8…0ee0`](https://stellar.expert/explorer/testnet/tx/0887c8135f1aa6422939c46b41597569c2d987627feb68162f0957e282453ee0) |
-| The same, asking for 1000% a year: refused, nothing moved | [`833734…dddd`](https://stellar.expert/explorer/testnet/tx/8337346148de48d47fd7db40396502aacff376c0ffd02ddaaa8fd6e5432afddd) |
+| A move signed by hand in the Varial wallet, in the live app (the builder's own testnet account, 26 December): accepted, 100 XLM from 0% to 182.22% | [`0fd82f…2cd1`](https://stellar.expert/explorer/testnet/tx/0fd82fdf0ca371b587712c487b1d2a32ded91a85852d51fe4bceae52fe792cd1) |
+| The same as the move out of the pool on ice, asking for 1000% a year: refused, nothing moved | [`833734…dddd`](https://stellar.expert/explorer/testnet/tx/8337346148de48d47fd7db40396502aacff376c0ffd02ddaaa8fd6e5432afddd) |
 | A testnet pool on ice to recreate the mainnet case, made with Blend's own factory | [`CDHOZQ…GTTJ`](https://stellar.expert/explorer/testnet/contract/CDHOZQY4V4PF5J7IVLQ6OODBWUDCKHQOKWSG35EQKID4QXP7IWRFGTTJ), made by [`app/demo-pool.js`](app/demo-pool.js) |
 | The move works on real mainnet state: 7,601.40 USDC moved, collateral kept | [`test_mainnet.rs`](contracts/guard/src/test_mainnet.rs), on 18 real ledger entries saved at ledger 66,138,438 |
 | Blend's contracts in the tests are the ones on mainnet | `blend-contract-sdk` 2.25.0, whose pool wasm is byte-identical to mainnet's (`a41fc53d…`) |
