@@ -7,7 +7,7 @@
   <img src="docs/screens/check-light.png" alt="A real mainnet account checked by B2E: 7,601.40 USDC in the Blend v2 Fixed pool, on ice, earning 0.0006% a year; an active pool would pay about 6.5%, with the lent-out share, free cash, safety fund and the two manual steps shown">
 </picture>
 
-That is a real mainnet account, read live on 23 December 2026. Its 7,601.40 USDC sits as collateral in a Blend pool that was put on ice. It earns about 0.0006% a year. An active Blend pool would pay about 6.5%.
+That is a real mainnet account, read live on 23 December 2026. Its 7,601.40 USDC sits as collateral in a Blend pool that was put on ice. It earned about 0.0006% a year. An active Blend pool was paying about 6.5% that day.
 
 B2E finds savings like these, shows the rate now, the rate after a move and the risks, and moves them in **one signature**. If the new pool would pay less than the lowest rate you set, or keep less cash free to withdraw than you asked for, the whole transaction is undone and nothing leaves the old pool.
 
@@ -25,7 +25,7 @@ B2E finds savings like these, shows the rate now, the rate after a move and the 
 | Tests | 13 contract tests (one on real mainnet state), 6 library tests |
 | Builder | ph0enix ([phoenix-2203](https://github.com/phoenix-2203)) |
 
-Jump to: [the problem](#the-problem) · [one move, step by step](#one-move-step-by-step) · [other ways to do this](#other-ways-to-do-this) · [proof](#proof) · [limits](#limits) · [run it](#run-it)
+Jump to: [the problem](#the-problem) · [one move, step by step](#one-move-step-by-step) · [other ways to do this](#other-ways-to-do-this) · [proof](#proof) · [limits](#limits) · [how to run](#how-to-run)
 
 ## The problem
 
@@ -93,6 +93,7 @@ The safety fund is shown in dollars from Blend's backstop, or as *unknown* when 
 | Savings vaults | You hand your money to a vault that spreads and rebalances it | Your savings stay in your own name in a Blend pool, and the check is on the rate you get |
 | Loan movers | Move a loan between pools, often with a flash loan | Built for borrowers; B2E is for savers with no loan |
 | Moving to a different lending app | Leave Blend for another protocol | B2E stays inside Blend and only moves between pools from Blend's own factories |
+| Protected withdrawals | A withdrawal you sign in advance that only goes through above a payout you set, for pools short of cash | Gets money out of a pool that has run dry; B2E finds money in a pool that has cash but stopped paying, and puts it back to work |
 | Pool health dashboards | Grade pools and show their health | They look; B2E looks, then moves only if your minimums hold |
 
 ## Proof
@@ -122,7 +123,15 @@ All testnet transactions are also read from Horizon by `npm run verify`, because
 - **Five mainnet pools are watched,** listed in [`app/b2e.js`](app/b2e.js). A pool not on that list is not found.
 - **A little dust can stay behind.** The move signs an exact amount; interest earned between the check and the send stays in the old pool (about 0.0002 XLM in the testnet moves).
 
-## Run it
+## What's next
+
+Not built yet, in this order:
+
+1. An outside audit of the guard contract, then a mainnet deployment with a small cap.
+2. Alerts, so a saver hears about it when a pool stops paying. Today you can bookmark the check for your address.
+3. More assets than USDC, and pools found from Blend's factories instead of a fixed list.
+
+## How to run
 
 Needs Node 22.12 or newer (the Stellar SDK requires it).
 
@@ -146,19 +155,19 @@ cargo test --release
 cargo build --release --target wasm32v1-none
 ```
 
-On the page, **Testnet (check and move)** with the Freighter wallet set to Testnet lets you deposit 100 testnet XLM into the demo pool on ice and then move it with your own signature.
+In the app, **Testnet** with the Varial wallet (formerly Freighter) set to Testnet lets you deposit 100 testnet XLM into the demo pool on ice and then move it with your own signature.
 
 ## Stellar pieces used
 
 | Piece | Used for | Where |
 | --- | --- | --- |
 | Soroban smart contract | The guard: withdraw, deposit and check in one transaction | [`contracts/guard/src/lib.rs`](contracts/guard/src/lib.rs) |
-| Blend v2 pools and factories | Savings, rates, `submit`, `is_pool` | `lib.rs`, [`app/b2e.js`](app/b2e.js) |
+| Blend v2 and v2.1 pools and factories | Savings, rates, `submit`, `is_pool` | `lib.rs`, [`app/b2e.js`](app/b2e.js) |
 | Blend backstop | The safety fund and its withdrawal queue | `readPool` in `app/b2e.js` |
 | Soroban auth | One signature covering the guard and both pools | `test_move.rs`: `one_signature_survives_a_day_between_signing_and_sending` |
 | Ledger snapshots | Running the move on real mainnet state in a test | [`test_mainnet.rs`](contracts/guard/src/test_mainnet.rs) |
 | Stellar RPC, Horizon, friendbot | Reading, sending, checking history, funding test accounts | `app/b2e.js`, `app/verify.js` |
-| Freighter | Signing a testnet move in the app | [`app/page.js`](app/page.js) |
+| Varial wallet, through `@stellar/varial-sdk` | Signing a testnet move in the app | [`app/page.js`](app/page.js) |
 
 ## Layout
 
