@@ -95,7 +95,8 @@ export async function call(net, contractId, fn, args = []) {
   const tx = new TransactionBuilder(new Account(Keypair.random().publicKey(), "0"), { fee: "100", networkPassphrase: n.passphrase })
     .addOperation(new Contract(contractId).call(fn, ...args)).setTimeout(30).build();
   const r = await server(net).simulateTransaction(tx);
-  if (rpc.Api.isSimulationError(r)) throw new Error(`${fn} on ${contractId.slice(0, 6)}: ${r.error.slice(0, 160)}`);
+  // `refused`: the contract itself said no, as opposed to a network that could not be read
+  if (rpc.Api.isSimulationError(r)) throw Object.assign(new Error(`${fn} on ${contractId.slice(0, 6)}: ${r.error.slice(0, 160)}`), { refused: true });
   return scValToNative(r.result.retval);
 }
 
@@ -109,7 +110,7 @@ export async function readPool(net, pool) {
   try {
     const r = await call(net, pool.id, "get_reserve", [addr(n.usdc)]);
     out.reserve = { index: r.config.index, cfg: r.config, data: r.data, ...reserveFigures(r.config, r.data, cfg.bstop_rate) };
-  } catch { /* pool has no reserve for this asset */ }
+  } catch (e) { if (!e.refused) throw e; /* the pool has no reserve for this asset */ }
   try {
     const b = await call(net, pool.backstop, "pool_data", [addr(pool.id)]);
     // backstop deposits are BLND:USDC pool tokens; value them at the backstop's own spot price
@@ -142,6 +143,9 @@ export async function positions(net, address, pools) {
 
 export const STOPPED = 5_000n; // below 0.05% a year counts as "stopped earning"
 
+/** Names of the pools that could not be read. Unknown is not the same as empty. */
+export const unreadPools = (pools) => pools.filter((p) => p.error).map((p) => p.name);
+
 /** For each position: earning now, and the best active pool to move it to, with the risks after the move. */
 export async function check(net, address) {
   const pools = await readPools(net);
@@ -149,6 +153,7 @@ export async function check(net, address) {
   const active = pools.filter((p) => p.reserve && p.status <= 1);
   return {
     network: net, address, readAt: new Date().toISOString(),
+    unread: unreadPools(pools), // not empty: savings in these pools would be missing below
     positions: held.map((h) => {
       const nowRate = h.pool.reserve.rate;
       const stopped = h.pool.status > 1 || nowRate < STOPPED;

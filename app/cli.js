@@ -16,6 +16,7 @@ const money = (v) => `${units(v).toLocaleString("en-US", { maximumFractionDigits
 const json = (x) => JSON.stringify(x, (k, v) => (typeof v === "bigint" ? v.toString() : k === "cfg" || k === "data" ? undefined : v), 2);
 
 function printCheck(r) {
+  if (r.unread.length) console.log(`Could not read: ${r.unread.join(", ")}. Savings there would be missing below; try again.`);
   if (!r.positions.length) return console.log(`No ${sym} savings in the Blend pools B2E watches (${net}).`);
   for (const p of r.positions) {
     console.log(`\n${money(p.amount)} in ${p.pool.name} (${p.pool.status}) as ${p.collateral ? "collateral" : "plain supply"}`);
@@ -56,7 +57,7 @@ async function demo() {
 
 try {
   if (cmd === "check" && arg) { const r = await check(net, arg); asJson ? console.log(json(r)) : printCheck(r); }
-  else if (cmd === "check") { const ex = await pickExample(net); if (!ex) throw new Error("give an address"); console.log(`(no address given; example account ${ex})`); const r = await check(net, ex); asJson ? console.log(json(r)) : printCheck(r); }
+  else if (cmd === "check") { const ex = await pickExample(net); if (!ex) throw new Error("give an address"); console.error(`(no address given; example account ${ex})`); const r = await check(net, ex); asJson ? console.log(json(r)) : printCheck(r); }
   else if (cmd === "watch") { const r = await watch(net); asJson ? console.log(json(r)) : printWatch(r); }
   else if (cmd === "demo") await demo();
   else console.log("usage: node cli.js check [address] [--testnet] [--json] | watch [--testnet] [--json] | demo --testnet");

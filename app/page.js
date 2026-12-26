@@ -30,13 +30,14 @@ async function runCheck(net, address, done = null) {
   history.replaceState(null, "", `?net=${net}&a=${address}#check`);
   try {
     const r = await check(net, address);
+    const unread = r.unread.length ? `<p class="empty">Could not read ${esc(r.unread.join(", "))}. Savings there would not show here; try again.</p>` : "";
     if (!r.positions.length) {
-      out.innerHTML = `<p class="empty">No ${sym(net)} savings for ${esc(short(address))} in the Blend pools B2E watches on ${net}.</p>`;
+      out.innerHTML = unread || `<p class="empty">No ${sym(net)} savings for ${esc(short(address))} in the Blend pools B2E watches on ${net}.</p>`;
       return;
     }
     const landed = done && r.positions.find((p) => p.pool.id === done.toId);
     if (landed) done.rateAfter = landed.rateNow; // the rate the network shows now, not the estimate
-    out.innerHTML = (done ? moved(done) : "") + r.positions.map((p, i) => page(net, address, p, i)).join("") +
+    out.innerHTML = unread + (done ? moved(done) : "") + r.positions.map((p, i) => page(net, address, p, i)).join("") +
       `<p class="ticks"><span>Read from the network at ${new Date(r.readAt).toLocaleTimeString()}</span><span>Rates change; these are today's</span></p>`;
     r.positions.forEach((p, i) => p.move && wireMove(net, address, p, i));
     const top = r.positions.find((p) => p.move && !p.settled) ?? r.positions.find((p) => p.move);
