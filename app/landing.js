@@ -78,6 +78,12 @@ let live = null;
     const rateAll = supplyRate(best.reserve.cfg, afterDeposit(best.reserve.data, all), best.bstopRate);
     live = { usd: units(iced.reserve.supplied), rate: iced.reserve.rate, best: best.reserve.rate, rateAll, bestName: best.name };
     setDial(iced.reserve.rate, best.reserve.rate, `${iced.name}, ${iced.statusName}, pays <span class="c">${rate(iced.reserve.rate, 4)}</span> · the best active pool pays <span class="w">${rate(best.reserve.rate)}</span>`);
+    // the "how to use" preview: the example account's 7,601.40 USDC at the rates read just now
+    const eg = 76_014_000_000n, egRate = supplyRate(best.reserve.cfg, afterDeposit(best.reserve.data, eg), best.bstopRate);
+    $("#useold").textContent = rate(iced.reserve.rate, 4);
+    $("#usenew").textContent = rate(egRate);
+    $("#usegain").textContent = `+${Math.round(units(eg) * (pct(egRate) - pct(iced.reserve.rate)) / 100)} USDC a year`;
+    $("#usemin").textContent = `min ${(pct(egRate) * 0.95).toFixed(2)}%`;
     $("#stuckrate").textContent = rate(iced.reserve.rate, 4);
     $("#bestrate").textContent = rate(best.reserve.rate);
     $("#nowyear").textContent = usd(OVER50 * pct(iced.reserve.rate) / 100);
@@ -99,9 +105,10 @@ let live = null;
   const g = c.getContext("2d"), tip = $("#snowtip");
   const dpr = Math.min(2, devicePixelRatio || 1);
   let W = 0, H = 0, dots = [], warm = 0, warmTo = 0, t0 = 0, started = false;
-  const R = [0, 2.6, 4.2, 6.6];
+  let R = [0, 2.6, 4.2, 6.6];
   function layout() {
     W = c.clientWidth; const cell = W < 520 ? 11 : 15, cols = Math.floor(W / cell);
+    R = [0, 2.6, 4.2, 6.6].map((r) => (r * cell) / 15);
     const list = BANDS.flatMap(([n, s, label]) => Array.from({ length: n }, () => ({ s, label })));
     H = Math.ceil(list.length / cols) * cell + 8;
     c.width = W * dpr; c.height = H * dpr; c.style.height = `${H}px`; g.setTransform(dpr, 0, 0, dpr, 0, 0);
