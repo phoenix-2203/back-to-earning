@@ -22,6 +22,7 @@ function printCheck(r) {
     console.log(`  Earning now      ${pct(p.rateNow).toFixed(4)}% a year${p.stopped ? "  <- stopped earning" : ""}`);
     if (p.why) { console.log(`  ${p.why}`); continue; }
     if (!p.move) { console.log("  No active pool to move to."); continue; }
+    if (p.settled) { console.log(`  Nothing to do     no other active pool B2E watches would pay more (next best ${pct(p.move.rateAfter).toFixed(2)}% in ${p.move.to.name})`); continue; }
     const m = p.move;
     console.log(`  Could earn       ${pct(m.rateAfter).toFixed(2)}% a year in ${m.to.name} (${m.to.status}), counting your own deposit; rates change`);
     console.log(`  Difference       about ${money(m.yearlyDifference)} a year at today's rates`);

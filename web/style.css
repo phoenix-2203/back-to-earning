@@ -262,3 +262,17 @@ a.chip { text-decoration: none; display: inline-block; border-radius: 999px; }
 
 /* app page heading: keep each sentence on one line where there is room */
 body:not(.landing) h1 { max-width: none; font-size: clamp(27px, 4vw, 42px); }
+
+/* ---------- the end of a move ---------- */
+.done { position: relative; overflow: hidden; text-align: left; padding: 26px; margin: 0 0 18px; border-radius: 20px; border: 1.5px solid var(--warm); background: var(--panel); }
+.done.undone { border-color: var(--bad); }
+.done::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--gloww), transparent); transform: translateX(-100%); animation: thaw 1.8s ease-out .2s both; pointer-events: none; }
+.done.undone::before { display: none; }
+@keyframes thaw { to { transform: translateX(100%); } }
+.done > b { font: 600 clamp(24px, 3.4vw, 34px)/1.15 var(--display); color: var(--warm); }
+.done.undone > b { color: var(--bad); }
+.done p { margin: 8px 0; }
+.was { display: flex; gap: 12px 40px; flex-wrap: wrap; margin: 16px 0; }
+.was small { display: block; color: var(--soft); font-size: 14px; }
+.was i { font: 600 clamp(20px, 2.6vw, 28px)/1.2 var(--display); }
+.settled { margin: 18px 0 0; } .settled b { color: var(--text); }

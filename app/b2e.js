@@ -162,6 +162,8 @@ export async function check(net, address) {
         pool: { id: h.pool.id, name: h.pool.name, status: h.pool.statusName },
         amount: h.amount, collateral: h.collateral, hasLoan: h.hasLoan,
         rateNow: nowRate, stopped,
+        // true when the pool is active and paying, and no other active pool would pay this deposit more
+        settled: !stopped && (!best || best.rateAfter <= nowRate),
         move: !best || h.hasLoan ? null : {
           to: { id: best.pool.id, name: best.pool.name, status: best.pool.statusName },
           rateAfter: best.rateAfter, freeAfter: best.freeAfter, lentAfter: best.lentAfter,
@@ -335,7 +337,10 @@ export async function testnetStory({ minRatePct = null, log = () => {} } = {}) {
   log({ step: "move", text: `Move: ${m.status === "SUCCESS" ? "accepted" : m.status === "FAILED" ? "refused, nothing moved" : m.status}`, hash: m.hash, url: link(m.hash), status: m.status });
   const after = await check(net, kp.publicKey());
   for (const x of after.positions) log({ step: "after", text: `Now ${units(x.amount)} XLM in ${x.pool.name}` });
-  return { move: m, address: kp.publicKey() };
+  return {
+    move: m, address: kp.publicKey(),
+    facts: { amount: p.amount, from: p.pool.name, to: p.move.to.name, rateBefore: p.rateNow, rateAfter: p.move.rateAfter, minRate },
+  };
 }
 
 /** The first example account that still has savings earning nothing, so the "try an example" path keeps working. */

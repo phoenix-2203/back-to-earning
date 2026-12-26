@@ -16,7 +16,15 @@ themeToggle();
 
 // ---- check ----
 const out = $("#out");
-async function runCheck(net, address) {
+/** The end of a move, shown above the fresh check: what happened, from where to where, and the transaction. */
+function moved({ net, ok, amount, from, to, rateBefore, rateAfter, minRate, hash }) {
+  return `<div class="done ${ok ? "" : "undone"}" role="status"><b>${ok ? "Back to earning." : "Undone. Nothing moved."}</b>
+    <p>${ok ? `${money(amount, net)} left ${esc(from)} and landed in ${esc(to)}, in one signature.` : `The new pool would have paid ${rate(rateAfter)}, under the ${rate(minRate)} minimum, so the network cancelled the whole transaction.`}</p>
+    <div class="was"><span><small>${ok ? "was earning" : "still in"}</small><i class="c">${ok ? rate(rateBefore) : esc(from)}</i></span><span><small>${ok ? "earns now" : "would have paid"}</small><i class="w">${rate(rateAfter)}</i></span><span><small>your minimum</small><i>${rate(minRate)}</i></span></div>
+    <p>See it on the network: ${txLink(net, hash)}</p></div>`;
+}
+
+async function runCheck(net, address, done = null) {
   heroSet = true;
   out.innerHTML = `<p class="empty">Reading Blend pools on ${net}…</p>`;
   history.replaceState(null, "", `?net=${net}&a=${address}#check`);
@@ -26,11 +34,18 @@ async function runCheck(net, address) {
       out.innerHTML = `<p class="empty">No ${sym(net)} savings for ${esc(short(address))} in the Blend pools B2E watches on ${net}.</p>`;
       return;
     }
-    out.innerHTML = r.positions.map((p, i) => page(net, address, p, i)).join("") +
+    const landed = done && r.positions.find((p) => p.pool.id === done.toId);
+    if (landed) done.rateAfter = landed.rateNow; // the rate the network shows now, not the estimate
+    out.innerHTML = (done ? moved(done) : "") + r.positions.map((p, i) => page(net, address, p, i)).join("") +
       `<p class="ticks"><span>Read from the network at ${new Date(r.readAt).toLocaleTimeString()}</span><span>Rates change; these are today's</span></p>`;
     r.positions.forEach((p, i) => p.move && wireMove(net, address, p, i));
-    const top = r.positions.find((p) => p.move);
-    if (top) setDial(top.rateNow, top.move.rateAfter, `${money(top.amount, net)} in ${esc(top.pool.name)} · <span class="w">${top.move.yearlyDifference >= 0n ? "+" : "−"}${money(top.move.yearlyDifference < 0n ? -top.move.yearlyDifference : top.move.yearlyDifference, net)} a year</span>`);
+    const top = r.positions.find((p) => p.move && !p.settled) ?? r.positions.find((p) => p.move);
+    if (done?.ok) setDial(done.rateBefore, done.rateAfter, `${money(done.amount, net)} is back to earning`);
+    else if (top?.settled) {
+      setDial(top.move.rateAfter, top.rateNow, `${money(top.amount, net)} in ${esc(top.pool.name)} · already earning`);
+      $("#readnow").textContent = `next best ${rate(top.move.rateAfter)}`;
+      $("#readafter").textContent = `now ${rate(top.rateNow)}`;
+    } else if (top) setDial(top.rateNow, top.move.rateAfter, `${money(top.amount, net)} in ${esc(top.pool.name)} · <span class="w">${top.move.yearlyDifference >= 0n ? "+" : "−"}${money(top.move.yearlyDifference < 0n ? -top.move.yearlyDifference : top.move.yearlyDifference, net)} a year</span>`);
   } catch (e) {
     out.innerHTML = `<p class="empty">Could not read the network: ${esc(e.message ?? e)}. Try again in a moment.</p>`;
   }
@@ -42,7 +57,8 @@ function page(net, address, p, i) {
     ["Saved", `${money(p.amount, net)} as ${p.collateral ? "collateral" : "plain supply"}`],
     ["Earning now", `<span class="${p.stopped ? "down" : ""}">${rate(p.rateNow, 4)} a year</span>`],
   ];
-  if (m) {
+  if (m && p.settled) lines.push(["Next best pool", `${rate(m.rateAfter)} a year in ${esc(m.to.name)}`]);
+  else if (m) {
     const diff = m.yearlyDifference;
     lines.push(
       ["Could earn", `<span class="up">${rate(m.rateAfter)} a year</span> in ${esc(m.to.name)}, counting your own deposit`],
@@ -54,7 +70,8 @@ function page(net, address, p, i) {
   }
   const stamp = p.stopped ? `<span class="tag cold">Stopped earning</span>` : `<span class="tag warm">Earning</span>`;
   const defMin = m ? (Number(m.rateAfter) * 0.95) / 1e5 : 0;
-  const moveBox = !m ? `<p class="where">${esc(p.why ?? "No active pool to move to.")}</p>` : `
+  const moveBox = !m ? `<p class="where">${esc(p.why ?? "No active pool to move to.")}</p>`
+    : p.settled ? `<p class="where settled"><b>Nothing to do.</b> No other active pool B2E watches would pay these savings more right now. Rates change, so come back or bookmark this page: the address is in the link.</p>` : `
     <div class="move">
       <b>Move it in one signature</b>
       <div class="fields">
@@ -113,8 +130,9 @@ function wireMove(net, address, p, i) {
       say("", "Waiting for your signature in Varial…");
       const r = await sendSigned(net, await sign(net, b.xdr, who));
       if (r.status === "SUCCESS") {
-        say("ok", `Moved. ${txLink(net, r.hash)}. Checking again…`);
-        setTimeout(() => runCheck(net, address), 1500);
+        say("ok", `Moved. ${txLink(net, r.hash)}. Reading the new position…`);
+        await runCheck(net, address, { net, ok: true, amount: p.amount, from: p.pool.name, to: p.move.to.name, toId: p.move.to.id, rateBefore: p.rateNow, rateAfter: p.move.rateAfter, minRate: BigInt(Math.round(lowest * 1e5)), hash: r.hash });
+        $("#check").scrollIntoView({ behavior: "smooth" });
       } else if (r.status === "FAILED") say("no", `The network undid the whole transaction, so nothing moved: ${txLink(net, r.hash)}`);
       else say("", `Not confirmed yet. Look at ${txLink(net, r.hash)} before you try again.`);
     } catch (e) {
@@ -153,12 +171,14 @@ document.querySelectorAll("[data-story]").forEach((b) => b.addEventListener("cli
   document.querySelectorAll("#story [data-story]").forEach((x) => (x.disabled = true));
   const refuse = b.dataset.story === "no";
   const dialLog = (e) => { if (e.step === "check") { const m = e.text.match(/earning ([\d.]+)%; could earn ([\d.]+)%/); if (m) setDial(BigInt(Math.round(+m[1] * 1e5)), BigInt(Math.round(+m[2] * 1e5)), "Testnet story: 500 XLM in the demo pool on ice"); } };
+  $("#storyend").innerHTML = "";
   log.innerHTML = `<li>${refuse ? "Asking for 1000% a year, which no pool pays." : "Asking for 95% of the rate the check shows."}</li>`;
   try {
     const r = await testnetStory({
       minRatePct: refuse ? 1000 : null,
       log: (e) => dialLog(e) || log.insertAdjacentHTML("beforeend", `<li class="${e.status === "SUCCESS" ? "up" : e.status === "FAILED" ? "down" : ""}">${esc(e.text)}${e.hash ? ` ${txLink("testnet", e.hash)}` : ""}</li>`),
     });
+    $("#storyend").innerHTML = moved({ net: "testnet", ok: r.move.status === "SUCCESS", ...r.facts, hash: r.move.hash });
     log.insertAdjacentHTML("beforeend", `<li>Check this account yourself: <a href="?net=testnet&a=${r.address}#check">${short(r.address)}</a></li>`);
   } catch (e) {
     log.insertAdjacentHTML("beforeend", `<li class="down">Stopped: ${esc(e.message ?? e)}</li>`);
