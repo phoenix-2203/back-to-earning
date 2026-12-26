@@ -18,14 +18,16 @@ B2E finds savings like these, shows the rate now, the rate after a move and the 
 | | |
 | --- | --- |
 | Built for | Stellar Hacks: Full Orbit (December 2026) |
+| Demo video | [2:54 on YouTube](https://youtu.be/2-yl-ZT5ld0) |
 | Live page | [back-to-earning.vercel.app](https://back-to-earning.vercel.app/) (landing) and [/app](https://back-to-earning.vercel.app/app/) (the checker) |
 | Check | Any address, mainnet or testnet, no wallet |
 | Move | Testnet only, through the guard contract [`CBKC4F…L5Z5`](https://stellar.expert/explorer/testnet/contract/CBKC4FYGNDCYH3AB5C7YJX3MXNL6BF5EFN25OX2CEGNZIJDEC4SXL5Z5) |
 | Proof | `npm run verify` re-checks the claims below from live sources: 20 checks with `-- --tests` |
-| Tests | 13 contract tests (one on real mainnet state), 6 library tests |
+| Tests | 13 contract tests (one on real mainnet state), 10 library tests |
+| Build on it | [INTEGRATE.md](INTEGRATE.md): check an address, watch pools or offer the move from your own app |
 | Builder | ph0enix ([phoenix-2203](https://github.com/phoenix-2203)) |
 
-Jump to: [the problem](#the-problem) · [one move, step by step](#one-move-step-by-step) · [other ways to do this](#other-ways-to-do-this) · [proof](#proof) · [limits](#limits) · [how to run](#how-to-run)
+Jump to: [the problem](#the-problem) · [one move, step by step](#one-move-step-by-step) · [other ways to do this](#other-ways-to-do-this) · [proof](#proof) · [limits](#limits) · [how to run](#how-to-run) · [build on it](INTEGRATE.md)
 
 ## The problem
 
@@ -175,6 +177,8 @@ In the app, **Testnet** with the Varial wallet (formerly Freighter) set to Testn
 ```
 contracts/guard/   the Soroban guard contract and its tests
 app/b2e.js         the library: read pools, positions, rates, risks; build moves
+app/index.js       the public functions, for other projects (INTEGRATE.md)
+app/examples/      a small alert bot built on them
 app/cli.js         command line: check, watch, demo
 app/page.js        the app page's code (web/app/), bundled into web/app.bundle.js
 app/landing.js     the landing page's code (web/), bundled into web/landing.bundle.js
