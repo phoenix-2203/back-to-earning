@@ -14,7 +14,7 @@ import { NETWORKS, readPools, positions, check, call, pct, units, STOPPED, pickE
 export const CLAIMS = {
   guardWasmSha256: "ce37afacecf38a13c0a3973eb205b9f363ed994ff2a0a18d2db10969bbc9fc5e",
   guardFactories: ["CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6", "CBZXXYZKUENGUY3BZMA57Z4IZSV2DFT32NDXIHCGCG76677HPWSJ73PS"],
-  vaultContract: "CDB2WMKQQNVZMEBY7Q7GZ5C7E7IAFSNMZ7GGVD6WKTCEWK7XOIAVZSAP", // a savings-vault strategy contract holding most of the old pool
+  vaultContract: "CDB2WMKQQNVZMEBY7Q7GZ5C7E7IAFSNMZ7GGVD6WKTCEWK7XOIAVZSAP", // a savings-vault strategy contract that held most of the old pool on 23 Dec
   proofs: [
     { hash: "ceef4ab01f775e88c93581160c823f0a39c0bbb2a0d3be941408427db00b0293", expect: true, what: "a move signed, then sent 60 s later, accepted" },
     { hash: "0887c8135f1aa6422939c46b41597569c2d987627feb68162f0957e282453ee0", expect: true, what: "a move out of the demo pool on ice, with a 95%-of-shown-rate minimum, accepted" },
@@ -43,8 +43,10 @@ async function mainnet() {
 
   const [vault] = await positions("mainnet", CLAIMS.vaultContract, [old]);
   const share = vault ? Number((vault.amount * 1000n) / old.reserve.supplied) / 10 : 0;
-  ok(vault && vault.amount > 0n, "One savings-vault contract still holds a large share of the old pool's USDC; the rest belongs to many accounts",
-    vault ? `${usd(vault.amount)} (${share}%) in ${CLAIMS.vaultContract.slice(0, 8)}…; about ${usd(old.reserve.supplied - vault.amount)} in other positions` : "no position found");
+  // the vault has been moving out since 23 Dec, so its share is reported, not required
+  const others = old.reserve.supplied - (vault?.amount ?? 0n);
+  ok(others > 0n, "Savings outside the one large vault contract are still in the old pool",
+    `about ${usd(others)} in other positions; the vault ${CLAIMS.vaultContract.slice(0, 8)}… holds ${usd(vault?.amount ?? 0n)} (${share}%)`);
 
   const ex = await pickExample("mainnet");
   if (ex !== NETWORKS.mainnet.example) console.log(`      (the first example account has moved its savings; using backup ${ex.slice(0, 8)}…)`);
