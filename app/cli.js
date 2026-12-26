@@ -4,7 +4,7 @@
 //   node cli.js watch [--testnet] [--json]
 //   node cli.js demo            testnet only: a throwaway account deposits, then
 //                               one move is accepted and one is refused on-chain
-import { NETWORKS, check, watch, testnetStory, pct, units } from "./b2e.js";
+import { NETWORKS, check, watch, testnetStory, pickExample, pct, units } from "./b2e.js";
 
 const argv = process.argv.slice(2);
 const net = argv.includes("--testnet") ? "testnet" : "mainnet";
@@ -55,7 +55,7 @@ async function demo() {
 
 try {
   if (cmd === "check" && arg) { const r = await check(net, arg); asJson ? console.log(json(r)) : printCheck(r); }
-  else if (cmd === "check") { const ex = N.example; if (!ex) throw new Error("give an address"); console.log(`(no address given; example account ${ex})`); const r = await check(net, ex); asJson ? console.log(json(r)) : printCheck(r); }
+  else if (cmd === "check") { const ex = await pickExample(net); if (!ex) throw new Error("give an address"); console.log(`(no address given; example account ${ex})`); const r = await check(net, ex); asJson ? console.log(json(r)) : printCheck(r); }
   else if (cmd === "watch") { const r = await watch(net); asJson ? console.log(json(r)) : printWatch(r); }
   else if (cmd === "demo") await demo();
   else console.log("usage: node cli.js check [address] [--testnet] [--json] | watch [--testnet] [--json] | demo --testnet");

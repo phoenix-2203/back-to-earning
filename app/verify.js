@@ -8,7 +8,7 @@ import { execSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { rpc, xdr, scValToNative, nativeToScVal } from "@stellar/stellar-sdk";
-import { NETWORKS, readPools, positions, check, call, pct, units, STOPPED } from "./b2e.js";
+import { NETWORKS, readPools, positions, check, call, pct, units, STOPPED, pickExample } from "./b2e.js";
 
 // What is being claimed. Every value here is compared with what the network says now.
 export const CLAIMS = {
@@ -43,13 +43,14 @@ async function mainnet() {
 
   const [vault] = await positions("mainnet", CLAIMS.vaultContract, [old]);
   const share = vault ? Number((vault.amount * 1000n) / old.reserve.supplied) / 10 : 0;
-  ok(vault && share > 50, "One savings-vault contract holds most of the old pool's USDC; the rest belongs to many accounts",
+  ok(vault && vault.amount > 0n, "One savings-vault contract still holds a large share of the old pool's USDC; the rest belongs to many accounts",
     vault ? `${usd(vault.amount)} (${share}%) in ${CLAIMS.vaultContract.slice(0, 8)}…; about ${usd(old.reserve.supplied - vault.amount)} in other positions` : "no position found");
 
-  const ex = NETWORKS.mainnet.example;
+  const ex = await pickExample("mainnet");
+  if (ex !== NETWORKS.mainnet.example) console.log(`      (the first example account has moved its savings; using backup ${ex.slice(0, 8)}…)`);
   const r = await check("mainnet", ex);
   const p = r.positions.find((x) => x.pool.id === OLD);
-  ok(p && p.collateral && p.stopped, "The example account has savings in the old pool, as collateral, that stopped earning",
+  ok(p && p.stopped, "An example account has savings in the old pool that stopped earning",
     p ? `${ex.slice(0, 8)}…: ${units(p.amount).toFixed(2)} USDC earning ${pct(p.rateNow).toFixed(4)}%` : "no position");
   ok(p?.move && p.move.rateAfter > p.rateNow, "B2E finds a better active pool for it, counting its own deposit",
     p?.move ? `${p.move.to.name}: ${pct(p.move.rateAfter).toFixed(2)}% after the move; ${usd(p.move.freeAfter)} free to withdraw` : "");

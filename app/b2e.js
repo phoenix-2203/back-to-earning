@@ -26,6 +26,8 @@ export const NETWORKS = {
     ],
     guard: null, // moves on mainnet are off: the guard is not audited
     example: "GCIO5IMYLGWYBCASNSLKXSIMFXXEE2TC2BCAGWVSQFZLQ4DO2DONBW2I",
+    // backups, in case the first example moves its savings: accounts with savings in the pool on ice and no loan (found 26 Dec 2026)
+    examples: ["GDG7ILTS4D5CNLZPL5MMDO7ND6PZNNNVOQESTTZU4Y3IBVRNTXB4PKRY", "GCJLJCU6P7JLZNONXANNK4RWBSLLTRWNEB6CSK7R3SBHGY4C7HBNCHOM", "GB4ECIZGO4HBGU5ZVP7MKVXG3674XWDBANHLIC2LFEZCNL2KUBQZKVLP", "GDNFNGBOYMRLSKZQ5Y2SY4DP4GSNPYMW2CFOKWO54HDBWKMSJPXBB3S7", "GDXCYEFVBUK4N4A25WEZYO4QAX7HLP3QUHFCOAK4TAUNRZ3VV2W7YMFU", "GBEADGEZLRNLPPRIDWUK3N7TZ375ULP7LUENBRC7D6Z5NYPZJATYY3HL"],
   },
   testnet: {
     rpc: "https://soroban-testnet.stellar.org",
@@ -334,4 +336,16 @@ export async function testnetStory({ minRatePct = null, log = () => {} } = {}) {
   const after = await check(net, kp.publicKey());
   for (const x of after.positions) log({ step: "after", text: `Now ${units(x.amount)} XLM in ${x.pool.name}` });
   return { move: m, address: kp.publicKey() };
+}
+
+/** The first example account that still has savings earning nothing, so the "try an example" path keeps working. */
+export async function pickExample(net) {
+  const n = NETWORKS[net];
+  for (const a of [n.example, ...(n.examples ?? [])].filter(Boolean)) {
+    try {
+      const r = await check(net, a);
+      if (r.positions.some((p) => p.stopped && p.move && !p.hasLoan)) return a;
+    } catch { /* try the next one */ }
+  }
+  return n.example;
 }

@@ -1,7 +1,7 @@
 // The web page (../web). Same library as the command line; bundled into ../web/app.bundle.js by `npm run build:web`.
 import { StrKey } from "@stellar/stellar-sdk";
 import * as freighter from "@stellar/freighter-api";
-import { NETWORKS, check, watch, buildMove, buildDeposit, sendSigned, testnetStory, explainError, pct, units } from "./b2e.js";
+import { NETWORKS, check, watch, pickExample, buildMove, buildDeposit, sendSigned, testnetStory, explainError, pct, units } from "./b2e.js";
 import { setDial, themeToggle } from "./dial.js";
 
 const $ = (s) => document.querySelector(s);
@@ -126,10 +126,13 @@ $("#form").addEventListener("submit", (e) => {
   }
   runCheck($("#net").value, a);
 });
-document.querySelectorAll("[data-example]").forEach((b) => b.addEventListener("click", () => {
+document.querySelectorAll("[data-example]").forEach((b) => b.addEventListener("click", async () => {
   const net = b.dataset.example;
-  $("#net").value = net; $("#addr").value = NETWORKS[net].example;
-  runCheck(net, NETWORKS[net].example);
+  $("#net").value = net;
+  out.innerHTML = `<p class="empty">Finding an example account on ${net}…</p>`;
+  const a = await pickExample(net);
+  $("#addr").value = a;
+  runCheck(net, a);
 }));
 
 // ---- the testnet story, no wallet ----
@@ -205,4 +208,5 @@ const startNet = q.get("net") === "testnet" ? "testnet" : "mainnet";
 $("#net").value = startNet;
 loadPools(startNet);
 if (q.get("a")) { $("#addr").value = q.get("a"); runCheck(startNet, q.get("a")); }
+else if (q.get("example")) pickExample(startNet).then((a) => { $("#addr").value = a; runCheck(startNet, a); });
 if (q.get("story") === "ok" || q.get("story") === "no") document.querySelector(`#story [data-story="${q.get("story")}"]`)?.click();
